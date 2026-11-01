@@ -1,0 +1,652 @@
+ 
+{% extends "admin_base.html" %}
+
+{% block title %}Manage Project Requests | Brightline{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* All styles are scoped to the admin requests page */
+    .admin-requests-page {
+        width: min(1200px, calc(100% - 40px));
+        margin: 36px auto 48px;
+        color: #172033;
+    }
+
+    .admin-requests-heading {
+        margin-bottom: 26px;
+    }
+
+    .admin-requests-heading h1 {
+        margin: 0 0 8px;
+        color: #101b36;
+        font-size: clamp(26px, 4vw, 34px);
+        font-weight: 800;
+    }
+
+    .admin-requests-heading p {
+        margin: 0 0 14px;
+        color: #64748b;
+        line-height: 1.7;
+    }
+
+    .admin-requests-navigation {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+    }
+
+    .admin-requests-navigation a {
+        color: #315cff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .admin-requests-navigation a:hover {
+        text-decoration: underline;
+    }
+
+    .admin-request-card {
+        margin: 18px 0;
+        padding: 24px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(15, 23, 42, 0.045);
+    }
+
+    .admin-request-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .admin-request-card-title {
+        margin: 0 0 8px;
+        color: #101b36;
+        font-size: 21px;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request-muted {
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request-badge {
+        display: inline-block;
+        max-width: 100%;
+        padding: 7px 12px;
+        border-radius: 20px;
+        background: #e0e7ff;
+        color: #3730a3;
+        font-size: 13px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin: 20px 0;
+    }
+
+    .admin-request-detail {
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid #eef2f7;
+        border-radius: 10px;
+        background: #f8fafc;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request-detail strong {
+        display: block;
+        margin-bottom: 6px;
+        color: #475569;
+        font-size: 13px;
+    }
+
+    .admin-request-form {
+        margin: 20px 0;
+    }
+
+    .admin-request-form label {
+        display: block;
+        margin-bottom: 7px;
+        color: #334155;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .admin-request-form input[type="url"],
+    .admin-request-form select {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #172033;
+        font-family: inherit;
+        font-size: 14px;
+    }
+
+    .admin-request-form input[type="url"]:focus,
+    .admin-request-form select:focus {
+        outline: 2px solid #bfdbfe;
+        border-color: #315cff;
+    }
+
+    .admin-request-form-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .admin-request-form-row > div {
+        flex: 1 1 260px;
+        min-width: 0;
+    }
+
+    .admin-request-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        background: #315cff;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+    .admin-request-btn:hover {
+        background: #2448db;
+    }
+
+    .admin-request-btn-danger {
+        background: #b91c1c;
+    }
+
+    .admin-request-btn-danger:hover {
+        background: #991b1b;
+    }
+
+    .admin-request-locked {
+        display: inline-block;
+        padding: 10px 14px;
+        border: 1px solid #bbf7d0;
+        border-radius: 9px;
+        background: #dcfce7;
+        color: #166534;
+        font-weight: 700;
+    }
+
+    .admin-request-delivery-link {
+        margin: 12px 0;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .admin-request-delivery-link a {
+        color: #2563eb;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-request-empty {
+        padding: 38px 24px;
+        border: 1px solid #e2e8f0;
+        border-radius: 15px;
+        background: #ffffff;
+        text-align: center;
+    }
+
+    .admin-request-empty h2 {
+        margin-top: 0;
+        color: #101b36;
+    }
+
+    .admin-request-empty p {
+        color: #64748b;
+        line-height: 1.7;
+    }
+
+    @media (max-width: 600px) {
+        .admin-requests-page {
+            width: calc(100% - 24px);
+            margin-top: 26px;
+        }
+
+        .admin-request-card {
+            padding: 17px;
+        }
+
+        .admin-request-top {
+            flex-direction: column;
+        }
+
+        .admin-request-details {
+            grid-template-columns: 1fr;
+        }
+
+        .admin-request-form-row {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .admin-request-form-row > div {
+            width: 100%;
+        }
+
+        .admin-request-form-row .admin-request-btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<section class="admin-requests-page">
+
+    <div class="admin-requests-heading">
+        <h1>Project Requests</h1>
+
+        <p>
+            Review student requests, verify payment, and manage project delivery.
+        </p>
+
+        <nav class="admin-requests-navigation" aria-label="Admin navigation">
+            <a href="{{ url_for('admin_dashboard') }}">
+                ← Admin Dashboard
+            </a>
+
+            <a href="{{ url_for('admin_logout') }}">
+                Admin Logout
+            </a>
+        </nav>
+    </div>
+
+
+    {% if requests_list %}
+
+        {% for item, student, project in requests_list %}
+
+            <article class="admin-request-card">
+
+                <!-- Project heading and request status -->
+                <div class="admin-request-top">
+
+                    <div>
+                        <h2 class="admin-request-card-title">
+                            {{ project.title }}
+                        </h2>
+
+                        <div class="admin-request-muted">
+                            Request #{{ item.id }}
+                            {% if project.category %}
+                                · {{ project.category }}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if item.delivered_at or item.status == 'Delivered' %}
+
+                        <span class="admin-request-locked">
+                            ✓ Delivered &amp; Locked
+                        </span>
+
+                    {% else %}
+
+                        <span class="admin-request-badge">
+                            {{ item.status }}
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- Student, project and payment information -->
+                <div class="admin-request-details">
+
+                    <div class="admin-request-detail">
+                        <strong>Student</strong>
+                        {{ student.name }}
+                    </div>
+
+                    <div class="admin-request-detail">
+                        <strong>Email</strong>
+                        {{ student.email }}
+                    </div>
+
+                    <div class="admin-request-detail">
+                        <strong>Phone</strong>
+                        {{ student.phone or 'Not provided' }}
+                    </div>
+
+                    <div class="admin-request-detail">
+                        <strong>Course / College</strong>
+                        {{ student.course or 'Not provided' }}
+                        ·
+                        {{ student.college or 'Not provided' }}
+                    </div>
+
+                    <div class="admin-request-detail">
+                        <strong>Project Price</strong>
+                        ₹{{ '%.2f'|format(project.price) }}
+                    </div>
+
+                    <div class="admin-request-detail">
+                        <strong>Payment Status</strong>
+
+                        {% if item.payment_verified %}
+                            <span style="color:#166534;font-weight:700;">
+                                ✓ Payment Verified
+                            </span>
+                        {% else %}
+                            <span style="color:#9a3412;font-weight:700;">
+                                Payment Not Verified
+                            </span>
+                        {% endif %}
+
+                        {% if item.payment_reference %}
+                            <br>
+                            <span class="admin-request-muted">
+                                Reference: {{ item.payment_reference }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+
+                <!-- Actions for requests that are not locked -->
+                {% if not item.delivered_at and item.status != 'Delivered' %}
+
+
+                    <!-- Verify submitted payment -->
+                    {% if item.payment_reference and not item.payment_verified %}
+
+                        <form
+                            class="admin-request-form"
+                            action="{{ url_for('verify_request_payment', request_id=item.id) }}"
+                            method="POST"
+                            onsubmit="return confirm('Verify this submitted payment?');"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="admin-request-btn"
+                            >
+                                Verify Payment
+                            </button>
+                        </form>
+
+                    {% endif %}
+
+
+                    <!-- Update request status -->
+                    <form
+                        class="admin-request-form"
+                        action="{{ url_for('update_request_status', request_id=item.id) }}"
+                        method="POST"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <div class="admin-request-form-row">
+
+                            <div>
+                                <label for="status-{{ item.id }}">
+                                    Update Request Status
+                                </label>
+
+                                <select
+                                    id="status-{{ item.id }}"
+                                    name="status"
+                                    required
+                                >
+                                    {% for status in [
+                                        'Pending',
+                                        'Payment Pending',
+                                        'Verification Pending',
+                                        'Confirmed',
+                                        'In Progress',
+                                        'Ready for Delivery',
+                                        'Completed',
+                                        'Rejected'
+                                    ] %}
+                                        <option
+                                            value="{{ status }}"
+                                            {% if item.status == status %}selected{% endif %}
+                                        >
+                                            {{ status }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="admin-request-btn"
+                            >
+                                Save Status
+                            </button>
+
+                        </div>
+                    </form>
+
+
+                    <!-- Delivery controls are available after payment verification -->
+                    {% if item.payment_verified %}
+
+                        <form
+    class="admin-request-form"
+    action="{{ url_for('upload_project_file', request_id=item.id) }}"
+    method="POST"
+    enctype="multipart/form-data"
+>
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}"
+    >
+
+    <label for="delivery-file-{{ item.id }}">
+        Upload Project ZIP File
+    </label>
+
+    <div class="admin-request-form-row">
+        <div>
+            <input
+                type="file"
+                id="delivery-file-{{ item.id }}"
+                name="delivery_file"
+                accept=".zip,application/zip"
+                required
+            >
+        </div>
+
+        <button
+            type="submit"
+            class="admin-request-btn"
+        >
+            Upload Project
+        </button>
+    </div>
+</form>
+
+{% if item.delivery_filename %}
+    <p class="admin-request-delivery-link">
+        <strong>Uploaded File:</strong>
+        {{ item.delivery_filename }}
+    </p>
+{% endif %}
+
+
+                        {% if item.delivery_filename or item.delivery_link %}
+
+                            <p class="admin-request-delivery-link">
+                                <strong>Current Delivery Link:</strong>
+
+                                <a
+                                    href="{{ item.delivery_link }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {{ item.delivery_link }}
+                                </a>
+                            </p>
+
+                            <!-- Permanently lock the request after delivery -->
+                            <form
+                                class="admin-request-form"
+                                action="{{ url_for('mark_request_delivered', request_id=item.id) }}"
+                                method="POST"
+                                onsubmit="return confirm('Mark this project as delivered? After confirmation, the request will be locked.');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token() }}"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="admin-request-btn admin-request-btn-danger"
+                                >
+                                    Mark as Delivered
+                                </button>
+                            </form>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        <p class="admin-request-muted">
+                            Payment must be verified before you can save a delivery link.
+                        </p>
+
+                    {% endif %}
+
+
+                {% else %}
+
+                    <!-- Locked request: no edit forms are shown -->
+                    <div style="margin-top:20px;">
+
+                        <p class="admin-request-locked">
+                            ✓ Delivered &amp; Locked
+                        </p>
+
+                        {% if item.delivery_filename or item.delivery_link %}
+
+    			{% if item.delivery_filename %}
+    				<p class="admin-request-delivery-link">
+        			<strong>Final Project File:</strong>
+        				{{ item.delivery_filename }}
+    				</p>
+			{% endif %}
+
+			{% if item.delivery_link %}
+    				<p class="admin-request-delivery-link">
+        			<strong>Final Delivery Link:</strong>
+      				  <a
+           			 href="{{ item.delivery_link }}"
+           			 target="_blank"
+           			 rel="noopener noreferrer"
+       				 >
+            			{{ item.delivery_link }}
+        			</a>
+    				</p>
+			{% endif %}
+
+    <form
+        class="admin-request-form"
+        action="{{ url_for('mark_request_delivered', request_id=item.id) }}"
+        method="POST"
+        onsubmit="return confirm('Mark this project as delivered? After confirmation, the request will be locked.');"
+    >
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <button
+            type="submit"
+            class="admin-request-btn admin-request-btn-danger"
+        >
+            Mark as Delivered
+        </button>
+    </form>
+
+{% endif %}
+
+                        {% if item.delivered_at %}
+
+                            <p class="admin-request-muted">
+                                Delivered at:
+                                {{ item.delivered_at.strftime('%d %b %Y, %I:%M %p') }}
+                            </p>
+
+                        {% endif %}
+
+                        <p class="admin-request-muted">
+                            This request is locked. Its status, payment verification,
+                            and delivery link must not be changed.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </article>
+
+        {% endfor %}
+
+
+    {% else %}
+
+        <div class="admin-request-empty">
+
+            <h2>No project requests found</h2>
+
+            <p>
+                Student project requests will appear here when they are submitted.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

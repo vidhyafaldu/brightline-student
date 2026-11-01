@@ -1,0 +1,536 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}Admin Dashboard | Brightline{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-container {
+        width: 90%;
+        max-width: 1200px;
+        margin: 35px auto;
+    }
+
+    .dashboard-page-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+    }
+
+    .dashboard-page-heading h1 {
+        font-size: 29px;
+        margin: 0 0 7px;
+        color: #101b36;
+    }
+
+    .dashboard-subtitle {
+        color: #667085;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .dashboard-heading-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 12px 18px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 700;
+        transition: background 0.2s ease;
+    }
+
+    .dashboard-btn-primary {
+        background: #315cff;
+        color: white;
+    }
+
+    .dashboard-btn-primary:hover {
+        background: #2448db;
+    }
+
+    .dashboard-btn-secondary {
+        background: white;
+        color: #315cff;
+        border: 1px solid #315cff;
+    }
+
+    .dashboard-btn-secondary:hover {
+        background: #eef3ff;
+    }
+
+    .dashboard-stats {
+        display: grid;
+        grid-template-columns: repeat(
+            auto-fit,
+            minmax(190px, 1fr)
+        );
+        gap: 18px;
+        margin-bottom: 30px;
+    }
+
+    .dashboard-stat-card {
+        background: white;
+        padding: 23px;
+        border-radius: 12px;
+        border: 1px solid #e6eaf2;
+        box-shadow: 0 4px 15px rgba(20, 55, 110, 0.04);
+    }
+
+    .dashboard-stat-card p {
+        color: #667085;
+        font-size: 14px;
+        margin: 0 0 12px;
+    }
+
+    .dashboard-stat-card strong {
+        font-size: 29px;
+        color: #315cff;
+    }
+
+    .dashboard-panel {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e6eaf2;
+        overflow: hidden;
+    }
+
+    .dashboard-panel + .dashboard-panel {
+        margin-top: 25px;
+    }
+
+    .dashboard-panel-heading {
+        padding: 20px 23px;
+        border-bottom: 1px solid #e6eaf2;
+    }
+
+    .dashboard-panel-heading h2 {
+        font-size: 19px;
+        color: #101b36;
+        margin: 0;
+    }
+
+    .dashboard-panel-heading .dashboard-subtitle {
+        margin-top: 7px;
+    }
+
+    .dashboard-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .dashboard-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 650px;
+    }
+
+    .dashboard-table th,
+    .dashboard-table td {
+        text-align: left;
+        padding: 16px 20px;
+        border-bottom: 1px solid #eef1f6;
+        font-size: 14px;
+        vertical-align: top;
+    }
+
+    .dashboard-table th {
+        background: #f8faff;
+        color: #475467;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+    }
+
+    .dashboard-table td {
+        color: #475467;
+        overflow-wrap: anywhere;
+    }
+
+    .dashboard-table td strong {
+        color: #101b36;
+    }
+
+    .dashboard-table .dashboard-description {
+        max-width: 330px;
+        line-height: 1.6;
+        color: #667085;
+    }
+
+    .dashboard-table .dashboard-subtitle {
+        margin-top: 6px;
+    }
+
+    .dashboard-category {
+        display: inline-block;
+        padding: 6px 9px;
+        border-radius: 20px;
+        background: #eaf1ff;
+        color: #1756c0;
+        font-size: 12px;
+    }
+
+    .dashboard-status {
+        display: inline-block;
+        padding: 6px 9px;
+        border-radius: 20px;
+        background: #e7f8ee;
+        color: #067647;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .dashboard-status-inactive {
+        background: #fff0f0;
+        color: #b42318;
+    }
+
+    .dashboard-empty {
+        text-align: center;
+        padding: 45px 20px;
+        color: #667085;
+        line-height: 1.8;
+    }
+
+    .dashboard-empty h3 {
+        margin: 0 0 8px;
+        color: #101b36;
+        font-size: 19px;
+    }
+
+    .dashboard-empty p {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .dashboard-footer-note {
+        margin-top: 22px;
+        font-size: 13px;
+        color: #667085;
+        text-align: center;
+        line-height: 1.7;
+    }
+
+    @media (max-width: 700px) {
+        .dashboard-container {
+            width: 94%;
+            margin: 24px auto;
+        }
+
+        .dashboard-page-heading h1 {
+            font-size: 24px;
+        }
+
+        .dashboard-heading-actions {
+            width: 100%;
+        }
+
+        .dashboard-heading-actions .dashboard-btn {
+            flex: 1;
+        }
+
+        .dashboard-panel-heading {
+            padding: 17px;
+        }
+
+        .dashboard-table th,
+        .dashboard-table td {
+            padding: 13px;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .dashboard-heading-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .dashboard-heading-actions .dashboard-btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <!-- Dashboard Heading -->
+
+    <section class="dashboard-page-heading">
+
+        <div>
+            <h1>Dashboard Overview</h1>
+
+            <p class="dashboard-subtitle">
+                Manage your project catalog and student registrations.
+            </p>
+        </div>
+
+        <div class="dashboard-heading-actions">
+
+            <a
+                href="{{ url_for('add_project') }}"
+                class="dashboard-btn dashboard-btn-primary"
+            >
+                + Add Project
+            </a>
+
+            <a
+                href="{{ url_for('admin_requests') }}"
+                class="dashboard-btn dashboard-btn-secondary"
+            >
+                Manage Project Requests
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- Dashboard Statistics -->
+
+    <section class="dashboard-stats">
+
+        <div class="dashboard-stat-card">
+            <p>Total Projects</p>
+
+            <strong>{{ projects|length }}</strong>
+        </div>
+
+        <div class="dashboard-stat-card">
+            <p>Active Projects</p>
+
+            <strong>
+                {{ projects|selectattr('is_active')|list|length }}
+            </strong>
+        </div>
+
+        <div class="dashboard-stat-card">
+            <p>Inactive Projects</p>
+
+            <strong>
+                {{ projects|rejectattr('is_active')|list|length }}
+            </strong>
+        </div>
+
+        <div class="dashboard-stat-card">
+            <p>Registered Students</p>
+
+            <strong>{{ total_students }}</strong>
+        </div>
+
+    </section>
+
+
+    <!-- Project Management -->
+
+    <section class="dashboard-panel">
+
+        <div class="dashboard-panel-heading">
+            <h2>Project Management</h2>
+
+            <p class="dashboard-subtitle">
+                View all projects available in your catalog.
+            </p>
+        </div>
+
+        {% if projects %}
+
+            <div class="dashboard-table-wrap">
+
+                <table class="dashboard-table">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Project</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for project in projects %}
+
+                            <tr>
+
+                                <td>{{ project.id }}</td>
+
+                                <td>
+                                    <strong>
+                                        {{ project.title }}
+                                    </strong>
+
+                                    <p class="dashboard-subtitle">
+                                        {{ project.description|truncate(90) }}
+                                    </p>
+                                </td>
+
+                                <td>
+                                    <span class="dashboard-category">
+                                        {{ project.category }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    ₹{{ "%.2f"|format(project.price) }}
+                                </td>
+
+                                <td>
+
+                                    {% if project.is_active %}
+
+                                        <span class="dashboard-status">
+                                            Active
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="dashboard-status dashboard-status-inactive">
+                                            Inactive
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="dashboard-empty">
+
+                <h3>No projects added yet</h3>
+
+                <p>
+                    Your project catalog is empty.
+                    Use Add Project to create the first entry.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- Registered Students -->
+
+    <section class="dashboard-panel">
+
+        <div class="dashboard-panel-heading">
+
+            <h2>Registered Students</h2>
+
+            <p class="dashboard-subtitle">
+                Student details submitted through the registration form.
+            </p>
+
+        </div>
+
+        {% if students %}
+
+            <div class="dashboard-table-wrap">
+
+                <table
+                    class="dashboard-table"
+                    style="min-width: 900px;"
+                >
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>College</th>
+                            <th>Course</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for student in students %}
+
+                            <tr>
+
+                                <td>{{ student.id }}</td>
+
+                                <td>
+                                    <strong>
+                                        {{ student.name }}
+                                    </strong>
+                                </td>
+
+                                <td>{{ student.email }}</td>
+
+                                <td>{{ student.phone }}</td>
+
+                                <td>{{ student.college }}</td>
+
+                                <td>
+                                    <span class="dashboard-category">
+                                        {{ student.course }}
+                                    </span>
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="dashboard-empty">
+
+                <h3>No students registered yet</h3>
+
+                <p>
+                    Student details will appear here after someone registers.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <p class="dashboard-footer-note">
+        Brightline Student Project &amp; Internship Assistance
+    </p>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Brightline | Student Projects{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* ===== GLOBAL LAYOUT ===== */
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #172033;
+            background: #ffffff;
+        }
+
+        main {
+            flex: 1;
+            width: 100%;
+        }
+
+        .container {
+            width: min(1180px, calc(100% - 40px));
+            margin-inline: auto;
+        }
+
+        /* ===== HEADER ===== */
+        .site-header {
+            position: relative;
+            z-index: 1000;
+            width: 100%;
+            background: #ffffff;
+            border-bottom: 1px solid #e5eaf2;
+            box-shadow: 0 3px 15px rgba(15, 23, 42, 0.04);
+        }
+
+        .navbar {
+            min-height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 28px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+            color: #111c35;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            text-decoration: none;
+        }
+
+        .brand span {
+            color: #315cff;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 25px;
+        }
+
+        .nav-links > a {
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: color 0.2s ease;
+        }
+
+        .nav-links > a:hover {
+            color: #315cff;
+        }
+
+        .nav-links > a:last-of-type {
+            /* Do not force button styling on all links. */
+        }
+
+        .menu-toggle {
+            display: none;
+            width: 42px;
+            height: 42px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #172033;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        /* ===== PROFILE DROPDOWN ===== */
+        .profile-dropdown {
+            position: relative;
+        }
+
+        .profile-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 0 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #172033;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .profile-button:hover {
+            background: #f8faff;
+            border-color: #cbd5e1;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            z-index: 1100;
+            width: 190px;
+            padding: 8px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+        }
+
+        .profile-dropdown:hover .dropdown-menu,
+        .profile-dropdown:focus-within .dropdown-menu,
+        .profile-dropdown.open .dropdown-menu {
+            display: block;
+        }
+
+        .dropdown-menu a,
+        .dropdown-menu form button {
+            display: block;
+            width: 100%;
+            padding: 11px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #334155;
+            font: inherit;
+            font-size: 14px;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .dropdown-menu a:hover,
+        .dropdown-menu form button:hover {
+            background: #f1f5ff;
+            color: #315cff;
+        }
+
+        .dropdown-menu form {
+            margin: 0;
+        }
+
+        /* ===== FLASH MESSAGES ===== */
+        .flash-container {
+            padding-top: 16px;
+        }
+
+        .flash-message {
+            margin-bottom: 10px;
+            padding: 13px 16px;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 14px;
+        }
+
+        .flash-success {
+            border-color: #bbf7d0;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .flash-danger,
+        .flash-error {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .flash-warning {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        /* ===== FOOTER ===== */
+        .site-footer {
+            width: 100%;
+            margin-top: auto;
+            padding: 24px 0;
+            background: #101b36;
+            color: #e2e8f0;
+        }
+
+        .site-footer .container {
+            text-align: center;
+        }
+
+        .site-footer p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* ===== RESPONSIVE HEADER ===== */
+        @media (max-width: 900px) {
+            .navbar {
+                min-height: 70px;
+                flex-wrap: wrap;
+                gap: 12px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+            }
+
+            .menu-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                margin-left: auto;
+            }
+
+            .nav-links {
+                display: none;
+                width: 100%;
+                align-items: stretch;
+                flex-direction: column;
+                gap: 4px;
+                padding: 12px 0 4px;
+            }
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .nav-links > a {
+                padding: 12px;
+                border-radius: 8px;
+            }
+
+            .nav-links > a:hover {
+                background: #f1f5ff;
+            }
+
+            .profile-dropdown {
+                width: 100%;
+            }
+
+            .profile-button {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .dropdown-menu {
+                position: static;
+                width: 100%;
+                margin-top: 6px;
+                box-shadow: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                width: calc(100% - 28px);
+            }
+
+            .brand {
+                font-size: 23px;
+            }
+
+            .site-footer {
+                padding: 20px 0;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="container navbar">
+
+        <a class="brand" href="{{ url_for('home') }}">
+            Bright<span>line</span>
+        </a>
+
+        <button class="menu-toggle"
+                id="menuToggle"
+                type="button"
+                aria-label="Toggle navigation"
+                aria-expanded="false"
+                aria-controls="navLinks">
+            ☰
+        </button>
+
+        <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('home') }}#categories">Categories</a>
+            <a href="{{ url_for('home') }}#projects">Projects</a>
+            <a href="{{ url_for('home') }}#how-it-works">How It Works</a>
+
+            {% if current_user.is_authenticated %}
+
+                <a href="{{ url_for('cart') }}">🛒 Cart</a>
+
+                <div class="profile-dropdown">
+                    <button type="button"
+                            class="profile-button"
+                            aria-label="Open profile menu">
+                        👤 {{ current_user.name }} ▾
+                    </button>
+
+                    <div class="dropdown-menu">
+                        <a href="{{ url_for('profile') }}">My Profile</a>
+                        <a href="{{ url_for('cart') }}">My Cart</a>
+			  <a href="{{ url_for('my_requests') }}">My Requests</a>
+                        <form action="{{ url_for('logout') }}" method="POST">
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+                            <button type="submit">Logout</button>
+                        </form>
+                    </div>
+                </div>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Get Started</a>
+
+            {% endif %}
+
+        </nav>
+    </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="container flash-container">
+            {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}" role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <p>&copy; 2026 Brightline. All rights reserved.</p>
+    </div>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const menuToggle = document.getElementById("menuToggle");
+        const navLinks = document.getElementById("navLinks");
+
+        if (menuToggle && navLinks) {
+            menuToggle.addEventListener("click", function () {
+                const isOpen = navLinks.classList.toggle("active");
+                menuToggle.setAttribute("aria-expanded", String(isOpen));
+            });
+        }
+
+        const profileButton = document.querySelector(".profile-button");
+        const profileDropdown = document.querySelector(".profile-dropdown");
+
+        if (profileButton && profileDropdown) {
+            profileButton.addEventListener("click", function (event) {
+                event.stopPropagation();
+                profileDropdown.classList.toggle("open");
+            });
+
+            document.addEventListener("click", function (event) {
+                if (!profileDropdown.contains(event.target)) {
+                    profileDropdown.classList.remove("open");
+                }
+            });
+        }
+    });
+</script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

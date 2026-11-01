@@ -1,0 +1,345 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Cart | Brightline{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cart-container {
+        width: min(1000px, calc(100% - 40px));
+        margin: 42px auto 56px;
+    }
+
+    .cart-heading {
+        margin-bottom: 28px;
+    }
+
+    .cart-heading h1 {
+        margin: 0 0 8px;
+        color: #101b36;
+        font-size: clamp(26px, 4vw, 34px);
+        font-weight: 800;
+        letter-spacing: -0.8px;
+    }
+
+    .cart-heading p {
+        margin: 0;
+        color: #64748b;
+        font-size: 15px;
+        line-height: 1.7;
+    }
+
+    .cart-list {
+        display: grid;
+        gap: 18px;
+    }
+
+    .cart-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        padding: 26px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+    }
+
+    .cart-item-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .cart-item-info h3 {
+        margin: 0 0 10px;
+        color: #101b36;
+        font-size: 19px;
+        font-weight: 750;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .cart-item-info p {
+        margin: 0;
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .cart-price {
+        margin-top: 16px;
+        color: #101b36;
+        font-size: 19px;
+        font-weight: 800;
+    }
+
+    .cart-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .cart-actions form {
+        margin: 0;
+    }
+
+    .cart-actions button,
+    .cart-actions .cart-continue {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 20px;
+        border: 1px solid #dbe3f0;
+        border-radius: 11px;
+        background: #ffffff;
+        color: #172033;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cart-actions button:hover {
+        background: #fff1f2;
+        border-color: #fecaca;
+        color: #b91c1c;
+    }
+
+    .cart-actions .cart-continue {
+        border-color: #315cff;
+        background: #315cff;
+        color: #ffffff;
+    }
+
+    .cart-actions .cart-continue:hover {
+        background: #2448db;
+        border-color: #2448db;
+    }
+
+    .cart-empty {
+        padding: 42px 24px;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #f8faff;
+        text-align: center;
+    }
+
+    .cart-empty h3 {
+        margin: 0 0 10px;
+        color: #101b36;
+        font-size: 22px;
+    }
+
+    .cart-empty p {
+        margin: 0 0 22px;
+        color: #64748b;
+        line-height: 1.7;
+    }
+
+    .cart-empty .cart-continue {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 22px;
+        border-radius: 10px;
+        background: #315cff;
+        color: #ffffff;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .cart-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 28px;
+        color: #315cff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .cart-back:hover {
+        text-decoration: underline;
+    }
+
+    @media (max-width: 700px) {
+        .cart-container {
+            width: calc(100% - 28px);
+            margin: 28px auto 40px;
+        }
+
+        .cart-item {
+            align-items: stretch;
+            flex-direction: column;
+            gap: 22px;
+            padding: 21px;
+        }
+
+        .cart-actions {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 10px;
+        }
+
+        .cart-actions form {
+            min-width: 0;
+        }
+
+        .cart-actions button,
+        .cart-actions .cart-continue {
+            width: 100%;
+            min-height: 44px;
+            padding: 0 10px;
+            font-size: 13px;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .cart-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+.cart-checkout {
+    margin-bottom: 24px;
+    padding: 22px;
+    background: #f8faff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    text-align: right;
+}
+
+.confirm-request-btn {
+    min-height: 46px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 10px;
+    background: #315cff;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.confirm-request-btn:hover {
+    background: #2448db;
+}
+
+.cart-checkout p {
+    margin: 10px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media (max-width: 500px) {
+    .cart-checkout {
+        text-align: left;
+    }
+
+    .confirm-request-btn {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="cart-container">
+
+    <div class="cart-heading">
+        <h1>My Cart 🛒</h1>
+        <p>Hello, {{ current_user.name }}! Review your selected projects below.</p>
+    </div>
+
+    {% if cart_items %}
+
+        <div class="cart-checkout">
+    <form action="{{ url_for('confirm_cart') }}" method="POST">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <button type="submit" class="confirm-request-btn">
+            Confirm Project Request →
+        </button>
+    </form>
+
+    <p>
+        Review your selected projects before submitting your request.
+    </p>
+</div>
+	<div class="cart-list">
+
+            {% for item, project in cart_items %}
+
+                <article class="cart-item">
+
+                    <div class="cart-item-info">
+                        <h3>{{ project.title }}</h3>
+
+                        <p>{{ project.description }}</p>
+
+                        <div class="cart-price">
+                            ₹{{ "%.2f"|format(project.price) }}
+                        </div>
+                    </div>
+
+                    <div class="cart-actions">
+
+                        <form action="{{ url_for('remove_from_cart', request_id=item.id) }}"
+                              method="POST">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <button type="submit">Remove</button>
+                        </form>
+
+                        <a class="cart-continue"
+                           href="{{ url_for('home') }}#projects">
+                            Continue Shopping
+                        </a>
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="cart-empty">
+            <h3>Your cart is empty 🛒</h3>
+
+            <p>Browse our available projects and add a project to your cart.</p>
+
+            <a class="cart-continue"
+               href="{{ url_for('home') }}#projects">
+                Browse Projects
+            </a>
+        </div>
+
+    {% endif %}
+
+    <a class="cart-back" href="{{ url_for('home') }}">
+        ← Back to Home
+    </a>
+
+</section>
+
+{% endblock %}

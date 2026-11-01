@@ -1,0 +1,395 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Requests | Brightline{% endblock %}
+
+{% block extra_css %}
+<style>
+    .requests-container {
+        width: min(1000px, calc(100% - 32px));
+        margin: 42px auto 56px;
+    }
+
+    .requests-heading {
+        margin-bottom: 26px;
+    }
+
+    .requests-heading h1 {
+        margin: 0 0 8px;
+        color: #101b36;
+        font-size: clamp(26px, 4vw, 34px);
+        font-weight: 800;
+    }
+
+    .requests-heading p {
+        margin: 0;
+        color: #64748b;
+        line-height: 1.7;
+    }
+
+    .request-list {
+        display: grid;
+        gap: 18px;
+    }
+
+    .request-card {
+        padding: 24px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+    }
+
+    .request-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .request-card h2 {
+        margin: 0 0 8px;
+        color: #101b36;
+        font-size: 20px;
+        overflow-wrap: anywhere;
+    }
+
+    .request-id {
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .request-description {
+        margin: 16px 0;
+        color: #64748b;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .request-price {
+        color: #101b36;
+        font-size: 20px;
+        font-weight: 800;
+    }
+
+    .request-status {
+        display: inline-block;
+        padding: 8px 13px;
+        border-radius: 20px;
+        background: #fff7ed;
+        color: #9a3412;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .payment-verified {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .request-empty {
+        padding: 42px 24px;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #f8faff;
+        text-align: center;
+    }
+
+    .request-empty h2 {
+        color: #101b36;
+    }
+
+    .request-empty p {
+        color: #64748b;
+        line-height: 1.7;
+    }
+
+    .request-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    .request-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 20px;
+        border-radius: 10px;
+        background: #315cff;
+        color: white;
+        font-weight: 700;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-family: inherit;
+        transition: background 0.2s ease;
+    }
+
+    .request-link:hover {
+        background: #2448db;
+    }
+
+    .delivery-link {
+        background: #15803d;
+    }
+
+    .delivery-link:hover {
+        background: #166534;
+    }
+
+    .cancel-request-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 20px;
+        border-radius: 10px;
+        background: #dc2626;
+        color: white;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-family: inherit;
+        transition: background 0.2s ease;
+    }
+
+    .cancel-request-btn:hover {
+        background: #b91c1c;
+    }
+
+    .delivery-pending {
+        width: 100%;
+        margin: 4px 0 0;
+        color: #64748b;
+        line-height: 1.7;
+        font-size: 14px;
+    }
+
+    .payment-pending {
+        width: 100%;
+        margin: 4px 0 0;
+        color: #9a3412;
+        line-height: 1.7;
+        font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+        .requests-container {
+            width: calc(100% - 24px);
+            margin-top: 28px;
+        }
+
+        .request-card {
+            padding: 18px;
+        }
+
+        .request-top {
+            flex-direction: column;
+        }
+
+        .request-price {
+            font-size: 18px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<section class="requests-container">
+
+    <header class="requests-heading">
+        <h1>My Project Requests 📋</h1>
+
+        <p>
+            Hello, {{ current_user.name }}!
+            Track the status of your submitted project requests here.
+        </p>
+    </header>
+
+
+    {% if requests_list %}
+
+        <div class="request-list">
+
+            {% for item, project in requests_list %}
+
+                <article class="request-card">
+
+                    <!-- Project information -->
+                    <div class="request-top">
+
+                        <div>
+                            <h2>{{ project.title }}</h2>
+
+                            <div class="request-id">
+                                Request ID: #{{ item.id }}
+                            </div>
+                        </div>
+
+                        <span class="request-status">
+                            {{ item.status.replace("_", " ") }}
+                        </span>
+
+                    </div>
+
+
+                    <!-- Project description -->
+                    <p class="request-description">
+                        {{ project.description }}
+                    </p>
+
+
+                    <!-- Project price -->
+                    <div class="request-price">
+                        ₹{{ "%.2f"|format(project.price) }}
+                    </div>
+
+
+                    <!-- Payment and delivery actions -->
+                    <div class="request-actions">
+
+                        {% if item.payment_verified %}
+
+                            <!-- Payment verified -->
+                            <span class="request-status payment-verified">
+                                ✓ Payment Verified
+                            </span>
+
+                            <!-- ZIP download is available after delivery is completed -->
+                            {% if item.status == 'Delivered'
+                                  and item.delivery_filename
+                                  and item.delivered_at %}
+
+                                <a
+                                    class="request-link delivery-link"
+                                    href="{{ url_for('download_project_file', request_id=item.id) }}"
+                                >
+                                    📥 Download Project ZIP
+                                </a>
+
+                            <!-- Existing external delivery link -->
+                            {% elif item.status == 'Delivered'
+                                      and item.delivery_link
+                                      and item.delivered_at %}
+
+                                <a
+                                    class="request-link delivery-link"
+                                    href="{{ item.delivery_link }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    Open Project Delivery
+                                </a>
+
+                            <!-- Payment verified, but delivery not completed -->
+                            {% else %}
+
+                                <p class="delivery-pending">
+                                    Your payment is verified.
+                                    Your project is being prepared.
+                                    Please check again later.
+                                </p>
+
+                            {% endif %}
+
+
+                        {% else %}
+
+                            <!-- Payment has not been verified -->
+                            {% if item.status not in ['Rejected', 'Delivered'] %}
+
+                                <a
+                                    href="{{ url_for('payment', request_id=item.id) }}"
+                                    class="request-link"
+                                >
+                                    {% if item.payment_reference %}
+                                        View Payment Status
+                                    {% else %}
+                                        Pay Now
+                                    {% endif %}
+                                </a>
+
+                            {% endif %}
+
+
+                            <!-- Submitted payment reference -->
+                            {% if item.payment_reference %}
+
+                                <p class="payment-pending">
+                                    Your payment reference has been submitted.
+                                    Please wait for admin verification.
+                                </p>
+
+                            {% endif %}
+
+
+                            <!-- Cancel only when payment has not been submitted -->
+                            {% if not item.payment_reference
+                                  and item.status in ['Pending', 'Rejected'] %}
+
+                                <form
+                                    action="{{ url_for('delete_project_request', request_id=item.id) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Are you sure you want to cancel this project request? This action cannot be undone.');"
+                                >
+
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="cancel-request-btn"
+                                    >
+                                        Cancel Request
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        {% endif %}
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+
+    {% else %}
+
+        <!-- Empty state -->
+        <div class="request-empty">
+
+            <h2>No project requests yet</h2>
+
+            <p>
+                Projects you confirm from your cart will appear here.
+            </p>
+
+            <a
+                class="request-link"
+                href="{{ url_for('home') }}#projects"
+            >
+                Explore Projects
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</section>
+{% endblock %}

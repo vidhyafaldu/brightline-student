@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Project | Brightline Admin</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            font-family: Arial, sans-serif;
+            background: #f3f6fc;
+            color: #172b4d;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 25px auto;
+            padding: 32px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(20, 55, 110, .08);
+        }
+
+        .brand {
+            color: #1756c0;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #667085;
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+
+        label {
+            display: block;
+            margin: 19px 0 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            background: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid #c5d7ff;
+            border-color: #1756c0;
+        }
+
+        textarea {
+            min-height: 125px;
+            resize: vertical;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .checkbox-row input {
+            width: auto;
+        }
+
+        .checkbox-row label {
+            margin: 0;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 26px;
+        }
+
+        button, .cancel {
+            display: inline-block;
+            padding: 13px 18px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        button {
+            border: none;
+            background: #1756c0;
+            color: white;
+            flex: 1;
+        }
+
+        button:hover {
+            background: #10439c;
+        }
+
+        .cancel {
+            border: 1px solid #d0d5dd;
+            color: #344054;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            background: #fff0f0;
+            color: #b42318;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background: #e7f8ee;
+            color: #067647;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 23px 18px;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <div class="brand">Brightline Admin</div>
+
+        <h1>Add New Project</h1>
+        <p class="subtitle">
+            Enter the project details below to add it to your catalog.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {% if category == 'success' %}success{% endif %}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('add_project') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="title">Project Title *</label>
+            <input
+                type="text"
+                id="title"
+                name="title"
+                maxlength="150"
+                placeholder="e.g. Online Food Ordering System"
+                required
+            >
+
+            <label for="category">Category *</label>
+            <select id="category" name="category" required>
+                <option value="">Select a category</option>
+                <option value="Web Development">Web Development</option>
+                <option value="Python">Python</option>
+                <option value="Java">Java</option>
+                <option value="Cloud Computing">Cloud Computing</option>
+                <option value="Cybersecurity">Cybersecurity</option>
+                <option value="Data Science">Data Science</option>
+                <option value="Android Development">Android Development</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <label for="description">Project Description *</label>
+            <textarea
+                id="description"
+                name="description"
+                placeholder="Describe the project and its features..."
+                required
+            ></textarea>
+
+            <label for="price">Price (₹) *</label>
+            <input
+                type="number"
+                id="price"
+                name="price"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                placeholder="e.g. 1500.00"
+                required
+            >
+
+            <div class="checkbox-row">
+                <input type="checkbox" id="is_active" name="is_active" checked>
+                <label for="is_active">Make this project active</label>
+            </div>
+
+            <div class="buttons">
+                <a class="cancel" href="{{ url_for('admin_dashboard') }}">Cancel</a>
+                <button type="submit">Save Project</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

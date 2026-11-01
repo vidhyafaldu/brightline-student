@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Brightline</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #eef4ff, #dce8ff);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            padding: 38px;
+            border-radius: 18px;
+            box-shadow: 0 15px 45px rgba(20, 55, 110, 0.12);
+        }
+
+        .brand {
+            text-align: center;
+            color: #1756c0;
+            font-size: 29px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: table;
+            margin: 0 auto 20px;
+            padding: 7px 13px;
+            background: #eaf1ff;
+            color: #1756c0;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        h1 {
+            text-align: center;
+            color: #172b4d;
+            font-size: 25px;
+            margin-bottom: 9px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #667085;
+            font-size: 14px;
+            margin-bottom: 27px;
+            line-height: 1.6;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #344054;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #d0d5dd;
+            border-radius: 9px;
+            margin-bottom: 19px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #1756c0;
+            box-shadow: 0 0 0 3px rgba(23, 86, 192, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #1756c0;
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #10439c;
+        }
+
+        .message {
+            padding: 11px;
+            margin-bottom: 17px;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff0f0;
+            color: #b42318;
+        }
+
+        .footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 13px;
+            color: #667085;
+        }
+
+        .footer a {
+            color: #1756c0;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 27px 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="login-card">
+        <div class="brand">Brightline</div>
+        <div class="badge">ADMIN PORTAL</div>
+
+        <h1>Welcome Back</h1>
+        <p class="subtitle">
+            Sign in to manage student projects and requests.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message" role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('admin_login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="username">Admin Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter admin username"
+                autocomplete="username"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter admin password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit">Secure Login</button>
+        </form>
+
+        <div class="footer">
+            <a href="{{ url_for('home') }}">← Back to Homepage</a>
+        </div>
+    </main>
+</body>
+</html>

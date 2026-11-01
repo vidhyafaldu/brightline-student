@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Brightline Admin{% endblock %}</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f7fb;
+            color: #101b36;
+            font-family: Arial, sans-serif;
+        }
+
+        .admin-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 18px 5%;
+            background: #101b36;
+            color: white;
+        }
+
+        .admin-logo {
+            color: white;
+            font-size: 25px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .admin-logo span {
+            color: #7191ff;
+        }
+
+        .admin-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .admin-nav-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .admin-nav-links a:hover {
+            color: #91a9ff;
+        }
+
+        .admin-content {
+            min-height: 75vh;
+        }
+
+        .admin-footer {
+            padding: 22px;
+            background: #101b36;
+            color: #cbd5e1;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .flash-message {
+            width: min(1100px, calc(100% - 32px));
+            margin: 18px auto;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #e0f2fe;
+            color: #075985;
+        }
+
+        @media (max-width: 650px) {
+            .admin-navbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .admin-nav-links {
+                gap: 14px;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <header class="admin-navbar">
+
+        <a class="admin-logo" href="{{ url_for('admin_dashboard') }}">
+            Bright<span>line</span> Admin
+        </a>
+
+        <nav class="admin-nav-links">
+            <a href="{{ url_for('admin_dashboard') }}">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('add_project') }}">
+                Add Project
+            </a>
+
+            <a href="{{ url_for('admin_requests') }}">
+                Manage Requests
+            </a>
+
+            <a href="{{ url_for('home') }}" target="_blank">
+                View Website
+            </a>
+
+            <form action="{{ url_for('admin_logout') }}"
+                  method="POST"
+                  style="margin:0;">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        style="padding:9px 14px;border:0;border-radius:7px;background:#315cff;color:white;font-weight:bold;cursor:pointer;">
+                    Admin Logout
+                </button>
+            </form>
+        </nav>
+
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <main class="admin-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="admin-footer">
+        Brightline Admin Panel &copy; {{ 2026 }}
+    </footer>
+
+</body>
+</html>
