@@ -40,16 +40,30 @@ if not app.config["SECRET_KEY"]:
 
 db_user = quote_plus(os.getenv("DB_USER", ""))
 db_password = quote_plus(os.getenv("DB_PASSWORD", ""))
-db_host = os.getenv("DB_HOST", "127.0.0.1")
-db_port = os.getenv("DB_PORT", "3306")
-db_name = os.getenv("DB_NAME", "brightline_db")
+db_host = os.getenv("DB_HOST", "")
+db_port = os.getenv("DB_PORT", "")
+db_name = os.getenv("DB_NAME", "")
+
+ca_cert = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "ca.pem"
+)
 
 app.config["SQLALCHEMY_DATABASE_URI"] = (
     f"mysql+pymysql://{db_user}:{db_password}"
     f"@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
 )
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "connect_args": {
+        "ssl": {
+            "ca": ca_cert
+        }
+    },
+    "pool_pre_ping": True
+}
+
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 csrf = CSRFProtect(app)
 db = SQLAlchemy(app)
 
