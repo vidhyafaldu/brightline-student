@@ -40,6 +40,100 @@
             margin-inline: auto;
         }
 
+        /* ===== BRIGHTLINE WELCOME SCREEN ===== */
+        #brightline-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(
+                circle at center,
+                #172554 0%,
+                #080d20 55%,
+                #050816 100%
+            );
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        #brightline-loader.loader-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-content {
+            text-align: center;
+            padding: 25px;
+            animation: loader-entry 0.8s ease both;
+        }
+
+        .loader-logo {
+            font-size: clamp(38px, 8vw, 58px);
+            font-weight: 800;
+            letter-spacing: -2px;
+            color: #ffffff;
+            text-shadow: 0 0 25px rgba(79, 140, 255, 0.5);
+        }
+
+        .loader-logo span {
+            color: #6694ff;
+        }
+
+        .loader-tagline {
+            margin-top: 12px;
+            color: #cbd5e1;
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        .loader-spinner {
+            width: 42px;
+            height: 42px;
+            margin: 30px auto 18px;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            border-top-color: #6694ff;
+            border-right-color: #a78bfa;
+            border-radius: 50%;
+            animation: loader-spin 0.9s linear infinite;
+        }
+
+        .loader-message {
+            color: #a5b4fc;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes loader-spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes loader-entry {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .loader-spinner {
+                animation: none;
+            }
+
+            .loader-content {
+                animation: none;
+            }
+        }
+
         /* ===== HEADER ===== */
         .site-header {
             position: relative;
@@ -91,10 +185,6 @@
 
         .nav-links > a:hover {
             color: #315cff;
-        }
-
-        .nav-links > a:last-of-type {
-            /* Do not force button styling on all links. */
         }
 
         .menu-toggle {
@@ -309,6 +399,31 @@
 
 <body>
 
+<!-- ===== BRIGHTLINE WELCOME LOADER ===== -->
+<div id="brightline-loader"
+     role="status"
+     aria-label="Loading Brightline">
+
+    <div class="loader-content">
+
+        <div class="loader-logo">
+            Bright<span>line</span>
+        </div>
+
+        <div class="loader-tagline">
+            Your Ideas. Our Technology.
+        </div>
+
+        <div class="loader-spinner"></div>
+
+        <div class="loader-message">
+            Preparing your experience...
+        </div>
+
+    </div>
+</div>
+
+<!-- ===== HEADER ===== -->
 <header class="site-header">
     <div class="container navbar">
 
@@ -337,6 +452,7 @@
                 <a href="{{ url_for('cart') }}">🛒 Cart</a>
 
                 <div class="profile-dropdown">
+
                     <button type="button"
                             class="profile-button"
                             aria-label="Open profile menu">
@@ -344,15 +460,31 @@
                     </button>
 
                     <div class="dropdown-menu">
-                        <a href="{{ url_for('profile') }}">My Profile</a>
-                        <a href="{{ url_for('cart') }}">My Cart</a>
-			  <a href="{{ url_for('my_requests') }}">My Requests</a>
+
+                        <a href="{{ url_for('profile') }}">
+                            My Profile
+                        </a>
+
+                        <a href="{{ url_for('cart') }}">
+                            My Cart
+                        </a>
+
+                        <a href="{{ url_for('my_requests') }}">
+                            My Requests
+                        </a>
+
                         <form action="{{ url_for('logout') }}" method="POST">
+
                             <input type="hidden"
                                    name="csrf_token"
                                    value="{{ csrf_token() }}">
-                            <button type="submit">Logout</button>
+
+                            <button type="submit">
+                                Logout
+                            </button>
+
                         </form>
+
                     </div>
                 </div>
 
@@ -367,58 +499,133 @@
     </div>
 </header>
 
+<!-- ===== FLASH MESSAGES ===== -->
 {% with messages = get_flashed_messages(with_categories=true) %}
+
     {% if messages %}
+
         <div class="container flash-container">
+
             {% for category, message in messages %}
-                <div class="flash-message flash-{{ category }}" role="status">
+
+                <div class="flash-message flash-{{ category }}"
+                     role="status">
+
                     {{ message }}
+
                 </div>
+
             {% endfor %}
+
         </div>
+
     {% endif %}
+
 {% endwith %}
 
+<!-- ===== MAIN CONTENT ===== -->
 <main>
     {% block content %}{% endblock %}
 </main>
 
+<!-- ===== FOOTER ===== -->
 <footer class="site-footer">
+
     <div class="container">
-        <p>&copy; 2026 Brightline. All rights reserved.</p>
+
+        <p>
+            &copy; 2026 Brightline. All rights reserved.
+        </p>
+
     </div>
+
 </footer>
 
+<!-- ===== EXISTING JAVASCRIPT ===== -->
 <script src="{{ url_for('static', filename='script.js') }}"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+
         const menuToggle = document.getElementById("menuToggle");
         const navLinks = document.getElementById("navLinks");
 
         if (menuToggle && navLinks) {
+
             menuToggle.addEventListener("click", function () {
+
                 const isOpen = navLinks.classList.toggle("active");
-                menuToggle.setAttribute("aria-expanded", String(isOpen));
+
+                menuToggle.setAttribute(
+                    "aria-expanded",
+                    String(isOpen)
+                );
+
             });
+
         }
 
         const profileButton = document.querySelector(".profile-button");
         const profileDropdown = document.querySelector(".profile-dropdown");
 
         if (profileButton && profileDropdown) {
+
             profileButton.addEventListener("click", function (event) {
+
                 event.stopPropagation();
+
                 profileDropdown.classList.toggle("open");
+
             });
 
             document.addEventListener("click", function (event) {
+
                 if (!profileDropdown.contains(event.target)) {
+
                     profileDropdown.classList.remove("open");
+
                 }
+
             });
+
         }
+
     });
+</script>
+
+<!-- ===== BRIGHTLINE LOADER JAVASCRIPT ===== -->
+<script>
+    (function () {
+
+        const loader = document.getElementById("brightline-loader");
+
+        function hideLoader() {
+
+            if (!loader || loader.classList.contains("loader-hidden")) {
+                return;
+            }
+
+            loader.classList.add("loader-hidden");
+
+            setTimeout(function () {
+
+                loader.remove();
+
+            }, 700);
+
+        }
+
+        // Hide loader after the complete page loads.
+        window.addEventListener("load", function () {
+
+            setTimeout(hideLoader, 900);
+
+        });
+
+        // Safety fallback: never block the website indefinitely.
+        setTimeout(hideLoader, 6000);
+
+    })();
 </script>
 
 {% block extra_js %}{% endblock %}
