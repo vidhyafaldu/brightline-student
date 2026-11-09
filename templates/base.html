@@ -1,4 +1,4 @@
-
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -40,7 +40,9 @@
             margin-inline: auto;
         }
 
-        /* ===== BRIGHTLINE WELCOME SCREEN ===== */
+        /* ===== BRIGHTLINE WELCOME SCREEN (HOMEPAGE ONLY) ===== */
+        {% if request.path == '/' %}
+
         #brightline-loader {
             position: fixed;
             inset: 0;
@@ -68,7 +70,7 @@
         .loader-content {
             text-align: center;
             padding: 25px;
-            animation: loader-entry 0.8s ease both;
+            animation: loader-entry 0.4s ease both;
         }
 
         .loader-logo {
@@ -98,7 +100,7 @@
             border-top-color: #6694ff;
             border-right-color: #a78bfa;
             border-radius: 50%;
-            animation: loader-spin 0.9s linear infinite;
+            animation: loader-spin 0.7s linear infinite;
         }
 
         .loader-message {
@@ -133,6 +135,8 @@
                 animation: none;
             }
         }
+
+        {% endif %}
 
         /* ===== HEADER ===== */
         .site-header {
@@ -399,7 +403,9 @@
 
 <body>
 
-<!-- ===== BRIGHTLINE WELCOME LOADER ===== -->
+<!-- ===== BRIGHTLINE WELCOME LOADER (HOMEPAGE ONLY) ===== -->
+{% if request.path == '/' %}
+
 <div id="brightline-loader"
      role="status"
      aria-label="Loading Brightline">
@@ -422,6 +428,8 @@
 
     </div>
 </div>
+
+{% endif %}
 
 <!-- ===== HEADER ===== -->
 <header class="site-header">
@@ -593,7 +601,9 @@
     });
 </script>
 
-<!-- ===== BRIGHTLINE LOADER JAVASCRIPT ===== -->
+<!-- ===== BRIGHTLINE LOADER JAVASCRIPT (HOMEPAGE ONLY) ===== -->
+{% if request.path == '/' %}
+
 <script>
     (function () {
 
@@ -627,6 +637,8 @@
 
     })();
 </script>
+
+{% endif %}
 
 {% block extra_js %}{% endblock %}
 
