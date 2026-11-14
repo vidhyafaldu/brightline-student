@@ -121,6 +121,7 @@
         background: #fee2e2;
         color: #991b1b;
     }
+    
 
     @media (max-width: 600px) {
         .profile-container {
@@ -150,6 +151,66 @@
             text-align: center;
         }
     }
+.danger-zone {
+    margin-top: 30px;
+    padding: 24px;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    background: #fff7f7;
+}
+
+.danger-zone h2 {
+    color: #b91c1c;
+    font-size: 21px;
+    margin-bottom: 10px;
+}
+
+.danger-zone p {
+    color: #7f1d1d;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+}
+
+.delete-password {
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    box-sizing: border-box;
+    padding: 12px;
+    margin-bottom: 14px;
+    border: 1px solid #fca5a5;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.delete-account-btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 9px;
+    background: #dc2626;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.delete-account-btn:hover {
+    background: #991b1b;
+}
+
+@media (max-width: 600px) {
+    .danger-zone {
+        padding: 18px;
+    }
+
+    .delete-password {
+        max-width: 100%;
+    }
+
+    .delete-account-btn {
+        width: 100%;
+    }
+}
 </style>
 {% endblock %}
 
@@ -270,6 +331,34 @@
 
         </div>
     </form>
+
+<section class="danger-zone">
+
+    <h2>Delete My Account</h2>
+
+    <p>
+        Permanently delete your Brightline account.
+             </p>
+
+    <form method="POST"
+          action="{{ url_for('delete_account') }}"
+          onsubmit="return confirmAccountDeletion();">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        
+
+       
+
+        <button type="submit" class="delete-account-btn">
+            Delete My Account
+        </button>
+
+    </form>
+
+</section>
 </main>
 
 {% endblock %}
@@ -307,5 +396,10 @@
         document.getElementById("saveBtn").hidden = true;
         document.getElementById("cancelBtn").hidden = true;
     }
+    function confirmAccountDeletion() {
+    return confirm(
+        "Are you sure you want to permanently delete your Brightline account? This action cannot be undone."
+    );
+}
 </script>
 {% endblock %}

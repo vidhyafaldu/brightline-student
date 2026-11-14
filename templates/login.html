@@ -198,11 +198,15 @@
                 {% endfor %}
             </div>
 
-            {{ form.submit(
-                class="login-button",
-                value="Login to Dashboard"
-            ) }}
-        </form>
+           {{ form.submit(
+    class="login-button",
+    value="Login to Dashboard"
+) }}
+
+<a href="{{ url_for('forgot_password') }}">
+     Forgot Password? 
+</a>
+</form>
 
         <p class="register-link">
             New to Brightline?

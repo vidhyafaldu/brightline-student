@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from flask import (
     Flask,
     render_template,
+    render_template_string,  
     request,
     redirect,
     url_for,
@@ -355,11 +356,27 @@ class ProjectRequest(db.Model):
 def load_user(user_id):
 
     try:
-        return db.session.get(Student, int(user_id))
+        student = db.session.get(Student, int(user_id))
+
+        if student is None:
+            return None
+
+        # Password બદલાયા પછી જૂના sessions reject થશે.
+        session_password_hash = session.get("_auth_password_hash")
+
+        if not session_password_hash:
+            return None
+
+        if not hmac.compare_digest(
+            str(session_password_hash),
+            str(student.password_hash)
+        ):
+            return None
+
+        return student
+
     except (ValueError, TypeError):
         return None
-
-
 # =========================================================
 # ADMIN SECURITY CONFIGURATION
 # =========================================================
@@ -1654,6 +1671,935 @@ def clear_registration_verification():
     session.pop("verified_registration_email", None)
     session.pop("verified_registration_at", None)
 
+# =========================================================
+# FORGOT PASSWORD - CONFIGURATION
+# =========================================================
+
+PASSWORD_RESET_EXPIRY = 300
+PASSWORD_RESET_RESEND_SECONDS = 60
+PASSWORD_RESET_MAX_ATTEMPTS = 5
+PASSWORD_RESET_VERIFICATION_EXPIRY = 600
+
+
+# =========================================================
+# PASSWORD RESET SESSION HELPERS
+# =========================================================
+
+def clear_password_reset_otp():
+
+    for key in (
+        "password_reset_otp_hash",
+        "password_reset_email",
+        "password_reset_created",
+        "password_reset_last_sent",
+        "password_reset_attempts",
+    ):
+        session.pop(key, None)
+
+
+def clear_password_reset_verification():
+
+    session.pop("password_reset_verified_email", None)
+    session.pop("password_reset_verified_at", None)
+
+
+def clear_password_reset():
+
+    clear_password_reset_otp()
+    clear_password_reset_verification()
+
+def send_account_deletion_otp(email, otp):
+
+    if not MAIL_USERNAME or not MAIL_PASSWORD:
+        raise RuntimeError("Gmail SMTP credentials are not configured.")
+
+    message = EmailMessage()
+    message["Subject"] = "Brightline - Account Deletion Verification"
+    message["From"] = MAIL_USERNAME
+    message["To"] = email
+
+    message.set_content(f"""
+Hello,
+
+We received a request to delete your Brightline account.
+
+Your account deletion verification OTP is:
+
+{otp}
+
+This OTP expires in 5 minutes.
+
+If you did not request account deletion, do not share this OTP
+and secure your account.
+
+Regards,
+Brightline Team
+""")
+
+    with smtplib.SMTP(MAIL_SERVER, MAIL_PORT, timeout=20) as server:
+        server.ehlo()
+
+        if MAIL_USE_TLS:
+            server.starttls()
+            server.ehlo()
+
+        server.login(MAIL_USERNAME, MAIL_PASSWORD)
+        server.send_message(message)
+
+
+def clear_account_deletion_session():
+
+    for key in (
+        "delete_account_otp_hash",
+        "delete_account_email",
+        "delete_account_student_id",
+        "delete_account_created",
+        "delete_account_last_sent",
+        "delete_account_attempts",
+    ):
+        session.pop(key, None)
+
+
+# =========================================================
+# PASSWORD RESET EMAIL
+# =========================================================
+
+def send_password_reset_otp(email, otp):
+
+    if not MAIL_USERNAME or not MAIL_PASSWORD:
+        raise RuntimeError(
+            "Gmail SMTP credentials are not configured."
+        )
+
+    if not MAIL_USERNAME.lower().endswith("@gmail.com"):
+        raise RuntimeError(
+            "MAIL_USERNAME must be a Gmail address."
+        )
+
+    message = EmailMessage()
+
+    message["Subject"] = "Brightline - Password Reset OTP"
+    message["From"] = MAIL_USERNAME
+    message["To"] = email
+
+    message.set_content(f"""
+Hello,
+
+We received a request to reset your Brightline account password.
+
+Your password reset OTP is:
+
+{otp}
+
+This OTP expires in 5 minutes.
+
+You can use this OTP only once.
+
+Do not share this OTP with anyone.
+
+If you did not request a password reset, please ignore this email.
+
+Regards,
+Brightline Team
+""")
+
+    with smtplib.SMTP(
+        MAIL_SERVER,
+        MAIL_PORT,
+        timeout=20
+    ) as server:
+
+        server.ehlo()
+
+        if MAIL_USE_TLS:
+            server.starttls()
+            server.ehlo()
+
+        server.login(MAIL_USERNAME, MAIL_PASSWORD)
+
+        server.send_message(message)
+
+
+# =========================================================
+# FORGOT PASSWORD PAGE
+# =========================================================
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("profile"))
+
+    if request.method == "POST":
+
+        email = request.form.get("email", "").strip().lower()
+
+        if not is_valid_gmail(email):
+            flash(
+                "Please enter a valid Gmail address.",
+                "error"
+            )
+            return render_template_string(FORGOT_PASSWORD_HTML)
+
+        now = current_time()
+
+        # Resend cooldown for the same browser session.
+        last_sent = session.get("password_reset_last_sent")
+        previous_email = session.get("password_reset_email")
+
+        if (
+            previous_email == email
+            and isinstance(last_sent, (int, float))
+            and now - last_sent < PASSWORD_RESET_RESEND_SECONDS
+        ):
+            remaining = int(
+                PASSWORD_RESET_RESEND_SECONDS - (now - last_sent)
+            ) + 1
+
+            flash(
+                f"Please wait {remaining} seconds before requesting another OTP.",
+                "error"
+            )
+            return render_template_string(FORGOT_PASSWORD_HTML)
+
+        student = db.session.execute(
+            db.select(Student).filter_by(email=email)
+        ).scalar_one_or_none()
+
+        # Clear any previous password-reset session.
+        clear_password_reset()
+
+        if student:
+            otp = f"{secrets.randbelow(1000000):06d}"
+
+            try:
+                send_password_reset_otp(email, otp)
+
+                session["password_reset_otp_hash"] = hash_otp(otp)
+                session["password_reset_email"] = email
+                session["password_reset_created"] = now
+                session["password_reset_last_sent"] = now
+                session["password_reset_attempts"] = 0
+
+            except Exception:
+                app.logger.exception(
+                    "Password reset email delivery failed"
+                )
+
+                flash(
+                    "We could not process your request right now. Please try again later.",
+                    "error"
+                )
+                return render_template_string(FORGOT_PASSWORD_HTML)
+
+        else:
+            # Store a dummy OTP hash to keep the response consistent.
+            dummy_otp = f"{secrets.randbelow(1000000):06d}"
+
+            session["password_reset_otp_hash"] = hash_otp(dummy_otp)
+            session["password_reset_email"] = email
+            session["password_reset_created"] = now
+            session["password_reset_last_sent"] = now
+            session["password_reset_attempts"] = 0
+
+        flash(
+            "If an account exists for this Gmail address, a password reset OTP has been sent.",
+            "success"
+        )
+
+        return redirect(url_for("verify_reset_otp"))
+
+    return render_template_string(FORGOT_PASSWORD_HTML)
+
+# =========================================================
+# VERIFY PASSWORD RESET OTP
+# =========================================================
+
+@app.route("/verify-reset-otp", methods=["GET", "POST"])
+def verify_reset_otp():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("profile"))
+
+    if request.method == "POST":
+
+        otp = request.form.get(
+            "otp", ""
+        ).strip()
+
+        otp_hash = session.get(
+            "password_reset_otp_hash"
+        )
+
+        email = session.get(
+            "password_reset_email"
+        )
+
+        created_at = session.get(
+            "password_reset_created"
+        )
+
+        attempts = session.get(
+            "password_reset_attempts", 0
+        )
+
+        if (
+            not otp_hash
+            or not email
+            or not isinstance(created_at, (int, float))
+        ):
+
+            clear_password_reset()
+
+            flash(
+                "Please request a new password reset OTP.",
+                "error"
+            )
+
+            return redirect(url_for("forgot_password"))
+
+        if current_time() - created_at > PASSWORD_RESET_EXPIRY:
+
+            clear_password_reset()
+
+            flash(
+                "OTP expired. Please request a new OTP.",
+                "error"
+            )
+
+            return redirect(url_for("forgot_password"))
+
+        if (
+            not isinstance(attempts, int)
+            or attempts >= PASSWORD_RESET_MAX_ATTEMPTS
+        ):
+
+            clear_password_reset()
+
+            flash(
+                "Too many incorrect attempts. Please request a new OTP.",
+                "error"
+            )
+
+            return redirect(url_for("forgot_password"))
+
+        if not re.fullmatch(r"\d{6}", otp):
+
+            session["password_reset_attempts"] = attempts + 1
+
+            flash(
+                "Enter a valid 6-digit OTP.",
+                "error"
+            )
+
+            return render_template_string(VERIFY_RESET_OTP_HTML)
+
+        if not hmac.compare_digest(
+            hash_otp(otp),
+            otp_hash
+        ):
+
+            session["password_reset_attempts"] = attempts + 1
+
+            flash(
+                "Incorrect OTP. Please try again.",
+                "error"
+            )
+
+            return render_template_string(VERIFY_RESET_OTP_HTML)
+
+        # Confirm account still exists.
+        student = db.session.execute(
+            db.select(Student).filter_by(email=email)
+        ).scalar_one_or_none()
+
+        if student is None:
+
+            clear_password_reset()
+
+            flash(
+                "Password reset could not be completed. Please try again.",
+                "error"
+            )
+
+            return redirect(url_for("forgot_password"))
+
+        # Mark email verified before clearing OTP.
+        session["password_reset_verified_email"] = email
+        session["password_reset_verified_at"] = current_time()
+
+        clear_password_reset_otp()
+
+        return redirect(url_for("reset_password"))
+
+    if not session.get("password_reset_otp_hash"):
+
+        if not session.get("password_reset_verified_email"):
+
+            flash(
+                "Please request a password reset OTP first.",
+                "error"
+            )
+
+            return redirect(url_for("forgot_password"))
+
+    return render_template_string(VERIFY_RESET_OTP_HTML)
+
+
+# =========================================================
+# SET NEW PASSWORD
+# =========================================================
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("profile"))
+
+    email = session.get(
+        "password_reset_verified_email"
+    )
+
+    verified_at = session.get(
+        "password_reset_verified_at"
+    )
+
+    valid_verification = (
+        isinstance(verified_at, (int, float))
+        and current_time() - verified_at
+        <= PASSWORD_RESET_VERIFICATION_EXPIRY
+    )
+
+    if not email or not valid_verification:
+
+        clear_password_reset()
+
+        flash(
+            "Your password reset verification has expired. Please start again.",
+            "error"
+        )
+
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "POST":
+
+        password = request.form.get(
+            "password", ""
+        )
+
+        confirm_password = request.form.get(
+            "confirm_password", ""
+        )
+
+        if len(password) < 8 or len(password) > 128:
+
+            flash(
+                "Password must be between 8 and 128 characters.",
+                "error"
+            )
+
+            return render_template_string(RESET_PASSWORD_HTML)
+
+        if password != confirm_password:
+
+            flash(
+                "Passwords do not match.",
+                "error"
+            )
+
+            return render_template_string(RESET_PASSWORD_HTML)
+
+        student = db.session.execute(
+            db.select(Student).filter_by(email=email)
+        ).scalar_one_or_none()
+
+        if student is None:
+
+            clear_password_reset()
+
+            flash(
+                "Password reset could not be completed.",
+                "error"
+            )
+
+            return redirect(url_for("forgot_password"))
+
+        student.password_hash = generate_password_hash(password)
+
+        try:
+
+            db.session.commit()
+
+            # Remove reset verification and any current session.
+            clear_password_reset()
+            logout_user()
+            session.clear()
+
+            flash(
+                "Your password has been reset successfully. Please log in with your new password.",
+                "success"
+            )
+
+            return redirect(url_for("login"))
+
+        except Exception:
+
+            db.session.rollback()
+
+            app.logger.exception(
+                "Password reset database update failed"
+            )
+
+            flash(
+                "Could not update your password. Please try again.",
+                "error"
+            )
+
+    return render_template_string(RESET_PASSWORD_HTML)
+
+
+DELETE_ACCOUNT_OTP_HTML = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verify Account Deletion | Brightline</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: #f4f7fb;
+            font-family: Arial, sans-serif;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            box-sizing: border-box;
+            padding: 30px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+        input, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 13px;
+            margin-top: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        input {
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            letter-spacing: 5px;
+        }
+        button {
+            border: 0;
+            background: #dc2626;
+            color: white;
+            cursor: pointer;
+        }
+        .message { color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Verify Account Deletion</h2>
+        <p>Enter the 6-digit OTP sent to your registered Gmail.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <input type="text"
+                   name="otp"
+                   inputmode="numeric"
+                   pattern="[0-9]{6}"
+                   minlength="6"
+                   maxlength="6"
+                   placeholder="000000"
+                   autocomplete="one-time-code"
+                   required>
+
+            <button type="submit">Verify OTP</button>
+        </form>
+    </div>
+</body>
+</html>
+"""
+
+
+DELETE_ACCOUNT_CONFIRM_HTML = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirm Account Deletion | Brightline</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: #f4f7fb;
+            font-family: Arial, sans-serif;
+        }
+        .card {
+            width: 100%;
+            max-width: 440px;
+            box-sizing: border-box;
+            padding: 30px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+        h2 { color: #b91c1c; }
+        p { color: #475569; line-height: 1.6; }
+        input, button {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px;
+            margin-top: 12px;
+            border-radius: 8px;
+        }
+        input { border: 1px solid #cbd5e1; }
+        button {
+            border: 0;
+            background: #dc2626;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .message { color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Final Confirmation</h2>
+
+        <p>
+            Your email has been verified.
+            Confirming will anonymize your personal profile
+            and revoke your Brightline login access.
+            Existing project and payment history will be preserved.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="confirmation">
+                Type DELETE to confirm:
+            </label>
+
+            <input type="text"
+                   id="confirmation"
+                   name="confirmation"
+                   placeholder="DELETE"
+                   required>
+
+            <button type="submit">
+                Permanently Delete My Account
+            </button>
+        </form>
+    </div>
+</body>
+</html>
+"""
+
+# =========================================================
+# FORGOT PASSWORD - INLINE HTML
+# No separate HTML files required
+# =========================================================
+
+FORGOT_PASSWORD_HTML ="""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot Password | Brightline</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+        h2 { margin-top: 0; color: #172554; }
+        p { color: #64748b; line-height: 1.5; }
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        button {
+            width: 100%;
+            padding: 13px;
+            border: 0;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .message { margin-bottom: 12px; color: #b91c1c; }
+        a { display: inline-block; margin-top: 18px; color: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Forgot Password?</h2>
+        <p>Enter your registered Gmail address. If an account exists, we will send a password reset OTP.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>Registered Gmail</label>
+            <input
+                type="email"
+                name="email"
+                placeholder="example@gmail.com"
+                maxlength="150"
+                required
+            >
+
+            <button type="submit">Send Reset OTP</button>
+        </form>
+
+        <a href="{{ url_for('login') }}">Back to Login</a>
+    </div>
+</body>
+</html>
+
+"""
+
+# =========================================================
+# VERIFY RESET OTP - INLINE HTML
+# =========================================================
+
+VERIFY_RESET_OTP_HTML = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Reset OTP | Brightline</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+        h2 { color: #172554; margin-top: 0; }
+        p { color: #64748b; line-height: 1.5; }
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 18px;
+            letter-spacing: 5px;
+            text-align: center;
+        }
+        button {
+            width: 100%;
+            padding: 13px;
+            border: 0;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .message { margin-bottom: 12px; color: #b91c1c; }
+        a { display: inline-block; margin-top: 18px; color: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Verify OTP</h2>
+        <p>Enter the 6-digit password reset OTP sent to your registered Gmail.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>6-digit OTP</label>
+            <input
+                type="text"
+                name="otp"
+                inputmode="numeric"
+                pattern="[0-9]{6}"
+                minlength="6"
+                maxlength="6"
+                placeholder="000000"
+                required
+            >
+
+            <button type="submit">Verify OTP</button>
+        </form>
+
+        <a href="{{ url_for('forgot_password') }}">Request another OTP</a>
+    </div>
+</body>
+</html>
+"""
+
+
+# =========================================================
+# RESET PASSWORD - INLINE HTML
+# =========================================================
+
+RESET_PASSWORD_HTML = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Password | Brightline</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+        h2 { color: #172554; margin-top: 0; }
+        p { color: #64748b; line-height: 1.5; }
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        button {
+            width: 100%;
+            padding: 13px;
+            border: 0;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .message { margin-bottom: 12px; color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Create New Password</h2>
+        <p>Choose a strong password with at least 8 characters.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>New Password</label>
+            <input
+                type="password"
+                name="password"
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                required
+            >
+
+            <label>Confirm New Password</label>
+            <input
+                type="password"
+                name="confirm_password"
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                required
+            >
+
+            <button type="submit">Update Password</button>
+        </form>
+    </div>
+</body>
+</html>
+"""
 
 # =========================================================
 # STUDENT REGISTRATION - GMAIL VERIFIED
@@ -2016,6 +2962,8 @@ def login():
         ):
 
             login_user(student)
+
+            session["_auth_password_hash"] = student.password_hash
 
             flash(
                 "Login successful!",
@@ -2501,6 +3449,243 @@ def profile():
         student=current_user
     )
 
+
+# =========================================================
+# DELETE STUDENT ACCOUNT
+# =========================================================
+
+ 
+# =========================================================
+# REQUEST ACCOUNT DELETION OTP
+# =========================================================
+
+@app.route("/delete-account", methods=["POST"])
+@login_required
+def delete_account():
+
+    student = db.session.get(Student, current_user.id)
+
+    if student is None:
+        logout_user()
+        session.clear()
+        return redirect(url_for("home"))
+
+    now = current_time()
+
+    # Prevent repeated OTP requests.
+    last_sent = session.get("delete_account_last_sent")
+
+    if (
+        isinstance(last_sent, (int, float))
+        and now - last_sent < 60
+    ):
+        flash(
+            "Please wait before requesting another OTP.",
+            "error"
+        )
+        return redirect(url_for("profile"))
+
+    otp = f"{secrets.randbelow(1000000):06d}"
+
+    try:
+        send_account_deletion_otp(student.email, otp)
+
+        clear_account_deletion_session()
+
+        session["delete_account_otp_hash"] = hash_otp(otp)
+        session["delete_account_email"] = student.email
+        session["delete_account_student_id"] = student.id
+        session["delete_account_created"] = now
+        session["delete_account_last_sent"] = now
+        session["delete_account_attempts"] = 0
+
+        flash(
+            "Account deletion OTP sent to your registered Gmail.",
+            "success"
+        )
+
+        return redirect(url_for("verify_delete_account"))
+
+    except Exception:
+        app.logger.exception("Account deletion OTP delivery failed")
+
+        flash(
+            "Unable to send the OTP. Please try again later.",
+            "error"
+        )
+
+        return redirect(url_for("profile"))
+
+
+# =========================================================
+# VERIFY ACCOUNT DELETION OTP
+# =========================================================
+
+@app.route("/delete-account/verify", methods=["GET", "POST"])
+@login_required
+def verify_delete_account():
+
+    otp_hash = session.get("delete_account_otp_hash")
+    email = session.get("delete_account_email")
+    student_id = session.get("delete_account_student_id")
+    created_at = session.get("delete_account_created")
+
+    if (
+        not otp_hash
+        or not email
+        or student_id != current_user.id
+        or not isinstance(created_at, (int, float))
+    ):
+        clear_account_deletion_session()
+
+        flash(
+            "Please request a new account deletion OTP.",
+            "error"
+        )
+        return redirect(url_for("profile"))
+
+    if current_time() - created_at > 300:
+        clear_account_deletion_session()
+
+        flash(
+            "OTP expired. Please request a new one.",
+            "error"
+        )
+        return redirect(url_for("profile"))
+
+    if request.method == "POST":
+
+        otp = request.form.get("otp", "").strip()
+        attempts = session.get("delete_account_attempts", 0)
+
+        if not isinstance(attempts, int) or attempts >= 5:
+            clear_account_deletion_session()
+
+            flash(
+                "Too many incorrect attempts. Please start again.",
+                "error"
+            )
+            return redirect(url_for("profile"))
+
+        if (
+            not re.fullmatch(r"\d{6}", otp)
+            or not hmac.compare_digest(hash_otp(otp), otp_hash)
+        ):
+            session["delete_account_attempts"] = attempts + 1
+
+            flash(
+                "Incorrect OTP. Please try again.",
+                "error"
+            )
+            return redirect(url_for("verify_delete_account"))
+
+        student = db.session.get(Student, current_user.id)
+
+        if (
+            student is None
+            or student.email != email
+            or student.id != student_id
+        ):
+            clear_account_deletion_session()
+
+            flash(
+                "Account verification failed.",
+                "error"
+            )
+            return redirect(url_for("home"))
+
+        # OTP verified. Continue to final confirmation.
+        clear_account_deletion_session()
+
+        session["delete_account_verified_id"] = student.id
+        session["delete_account_verified_at"] = current_time()
+
+        return redirect(url_for("confirm_delete_account"))
+
+    return render_template_string(DELETE_ACCOUNT_OTP_HTML)
+
+
+# =========================================================
+# FINAL ACCOUNT DELETION CONFIRMATION
+# =========================================================
+
+@app.route("/delete-account/confirm", methods=["GET", "POST"])
+@login_required
+def confirm_delete_account():
+
+    student_id = session.get("delete_account_verified_id")
+    verified_at = session.get("delete_account_verified_at")
+
+    if (
+        student_id != current_user.id
+        or not isinstance(verified_at, (int, float))
+        or current_time() - verified_at > 300
+    ):
+        session.pop("delete_account_verified_id", None)
+        session.pop("delete_account_verified_at", None)
+
+        flash(
+            "Verification expired. Please request a new OTP.",
+            "error"
+        )
+        return redirect(url_for("profile"))
+
+    if request.method == "POST":
+
+        if request.form.get("confirmation") != "DELETE":
+            flash(
+                "Please confirm account deletion.",
+                "error"
+            )
+            return redirect(url_for("confirm_delete_account"))
+
+        student = db.session.get(Student, current_user.id)
+
+        if student is None:
+            logout_user()
+            session.clear()
+            return redirect(url_for("home"))
+
+        try:
+            # Preserve project and payment history.
+            # Remove/anonymize personal account information.
+            student_id = student.id
+
+            student.name = "Deleted User"
+            student.email = f"deleted-{student_id}@deleted.invalid"
+            student.phone = ""
+            student.college = ""
+            student.course = ""
+
+            student.password_hash = generate_password_hash(
+                secrets.token_urlsafe(48)
+            )
+
+            db.session.commit()
+
+            logout_user()
+            session.clear()
+
+            flash(
+                "Your Brightline account has been deleted successfully.",
+                "success"
+            )
+
+            return redirect(url_for("home"))
+
+        except Exception:
+            db.session.rollback()
+
+            app.logger.exception("Account deletion failed")
+
+            flash(
+                "Account deletion failed. Please try again.",
+                "error"
+            )
+
+            return redirect(url_for("profile"))
+
+    return render_template_string(DELETE_ACCOUNT_CONFIRM_HTML)
 
 # =========================================================
 # STUDENT LOGOUT
