@@ -83,28 +83,7 @@ app.config["REMEMBER_COOKIE_SECURE"] = (
 )
 
 
-# =========================================================
-# GMAIL OTP CONFIGURATION
-# =========================================================
-
-MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.gmail.com")
-MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
-
-MAIL_USE_TLS = (
-    os.getenv("MAIL_USE_TLS", "true").lower() == "true"
-)
-
-MAIL_USERNAME = os.getenv("MAIL_USERNAME", "").strip()
-
-MAIL_PASSWORD = os.getenv(
-    "MAIL_PASSWORD", ""
-).replace(" ", "")
-
-OTP_EXPIRY_SECONDS = 300
-OTP_RESEND_SECONDS = 60
-OTP_MAX_ATTEMPTS = 5
-
-REGISTRATION_VERIFICATION_EXPIRY = 600
+ 
 
 
 # =========================================================
@@ -1600,76 +1579,7 @@ def is_valid_gmail(email):
     )
 
 
-def send_registration_otp(email, otp):
-
-    if not MAIL_USERNAME or not MAIL_PASSWORD:
-        raise RuntimeError(
-            "Gmail SMTP credentials are not configured."
-        )
-
-    if not MAIL_USERNAME.lower().endswith("@gmail.com"):
-        raise RuntimeError(
-            "MAIL_USERNAME must be a Gmail address."
-        )
-
-    message = EmailMessage()
-
-    message["Subject"] = "Brightline - Verify Your Email"
-    message["From"] = MAIL_USERNAME
-    message["To"] = email
-
-    message.set_content(f"""
-Hello,
-
-Thank you for registering with Brightline.
-
-Your email verification OTP is:
-
-{otp}
-
-This OTP expires in 5 minutes.
-
-Do not share this OTP with anyone.
-
-If you did not request this verification, ignore this email.
-
-Regards,
-Brightline Team
-""")
-
-    with smtplib.SMTP(
-        MAIL_SERVER,
-        MAIL_PORT,
-        timeout=20
-    ) as server:
-
-        server.ehlo()
-
-        if MAIL_USE_TLS:
-            server.starttls()
-            server.ehlo()
-
-        server.login(MAIL_USERNAME, MAIL_PASSWORD)
-
-        server.send_message(message)
-
-
-def clear_registration_otp():
-
-    for key in (
-        "registration_otp_hash",
-        "registration_otp_email",
-        "registration_otp_created",
-        "registration_otp_last_sent",
-        "registration_otp_attempts",
-    ):
-        session.pop(key, None)
-
-
-def clear_registration_verification():
-
-    session.pop("verified_registration_email", None)
-    session.pop("verified_registration_at", None)
+ 
 
 # =========================================================
 # FORGOT PASSWORD - CONFIGURATION
@@ -2159,171 +2069,10 @@ def reset_password():
     return render_template_string(RESET_PASSWORD_HTML)
 
 
-DELETE_ACCOUNT_OTP_HTML = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Verify Account Deletion | Brightline</title>
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 20px;
-            background: #f4f7fb;
-            font-family: Arial, sans-serif;
-        }
-        .card {
-            width: 100%;
-            max-width: 420px;
-            box-sizing: border-box;
-            padding: 30px;
-            background: white;
-            border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0,0,0,.08);
-        }
-        input, button {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 13px;
-            margin-top: 12px;
-            border-radius: 8px;
-            font-size: 16px;
-        }
-        input {
-            border: 1px solid #cbd5e1;
-            text-align: center;
-            letter-spacing: 5px;
-        }
-        button {
-            border: 0;
-            background: #dc2626;
-            color: white;
-            cursor: pointer;
-        }
-        .message { color: #b91c1c; }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <h2>Verify Account Deletion</h2>
-        <p>Enter the 6-digit OTP sent to your registered Gmail.</p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="message">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-
-        <form method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-            <input type="text"
-                   name="otp"
-                   inputmode="numeric"
-                   pattern="[0-9]{6}"
-                   minlength="6"
-                   maxlength="6"
-                   placeholder="000000"
-                   autocomplete="one-time-code"
-                   required>
-
-            <button type="submit">Verify OTP</button>
-        </form>
-    </div>
-</body>
-</html>
-"""
+ 
 
 
-DELETE_ACCOUNT_CONFIRM_HTML = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Confirm Account Deletion | Brightline</title>
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 20px;
-            background: #f4f7fb;
-            font-family: Arial, sans-serif;
-        }
-        .card {
-            width: 100%;
-            max-width: 440px;
-            box-sizing: border-box;
-            padding: 30px;
-            background: white;
-            border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0,0,0,.08);
-        }
-        h2 { color: #b91c1c; }
-        p { color: #475569; line-height: 1.6; }
-        input, button {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 13px;
-            margin-top: 12px;
-            border-radius: 8px;
-        }
-        input { border: 1px solid #cbd5e1; }
-        button {
-            border: 0;
-            background: #dc2626;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .message { color: #b91c1c; }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <h2>Final Confirmation</h2>
-
-        <p>
-            Your email has been verified.
-            Confirming will anonymize your personal profile
-            and revoke your Brightline login access.
-            Existing project and payment history will be preserved.
-        </p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <p class="message">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-
-        <form method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-            <label for="confirmation">
-                Type DELETE to confirm:
-            </label>
-
-            <input type="text"
-                   id="confirmation"
-                   name="confirmation"
-                   placeholder="DELETE"
-                   required>
-
-            <button type="submit">
-                Permanently Delete My Account
-            </button>
-        </form>
-    </div>
-</body>
-</html>
-"""
-
+ 
 # =========================================================
 # FORGOT PASSWORD - INLINE HTML
 # No separate HTML files required
@@ -2605,6 +2354,11 @@ RESET_PASSWORD_HTML = """
 # STUDENT REGISTRATION - GMAIL VERIFIED
 # =========================================================
 
+
+# =========================================================
+# STUDENT REGISTRATION - WITHOUT EMAIL OTP
+# =========================================================
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -2617,47 +2371,12 @@ def register():
 
         email = form.email.data.strip().lower()
 
-        verified_email = session.get(
-            "verified_registration_email"
-        )
-
-        verified_at = session.get(
-            "verified_registration_at"
-        )
-
-        now = current_time()
-
-        verification_valid = (
-            isinstance(verified_at, (int, float))
-            and now - verified_at <= REGISTRATION_VERIFICATION_EXPIRY
-        )
-
-        if (
-            not verified_email
-            or verified_email != email
-            or not verification_valid
-        ):
-
-            clear_registration_verification()
-
-            flash(
-                "Please verify your Gmail address again before registration.",
-                "error"
-            )
-
-            return render_template(
-                "register.html",
-                form=form
-            )
-
+        # Check whether email already exists.
         existing_student = db.session.execute(
             db.select(Student).filter_by(email=email)
         ).scalar_one_or_none()
 
         if existing_student:
-
-            clear_registration_otp()
-            clear_registration_verification()
 
             flash(
                 "An account with this email already exists.",
@@ -2687,11 +2406,8 @@ def register():
             db.session.add(student)
             db.session.commit()
 
-            clear_registration_otp()
-            clear_registration_verification()
-
             flash(
-                "Registration successful! Your Gmail is verified. Please log in.",
+                "Registration successful! Please log in.",
                 "success"
             )
 
@@ -2701,7 +2417,9 @@ def register():
 
             db.session.rollback()
 
-            app.logger.exception("Student registration failed")
+            app.logger.exception(
+                "Student registration failed"
+            )
 
             flash(
                 "Registration failed. Please try again.",
@@ -2712,230 +2430,13 @@ def register():
         "register.html",
         form=form
     )
-
-
 # =========================================================
 # SEND REGISTRATION OTP
 # =========================================================
 
-@app.route("/register/send-otp", methods=["POST"])
-def send_registration_otp_route():
+ 
 
-    if current_user.is_authenticated:
-
-        return jsonify({
-            "success": False,
-            "message": "You are already logged in."
-        }), 403
-
-    email = request.form.get(
-        "email", ""
-    ).strip().lower()
-
-    if not is_valid_gmail(email):
-
-        return jsonify({
-            "success": False,
-            "message": "Enter a valid Gmail address ending in @gmail.com."
-        }), 400
-
-    existing_student = db.session.execute(
-        db.select(Student).filter_by(email=email)
-    ).scalar_one_or_none()
-
-    if existing_student:
-
-        clear_registration_otp()
-        clear_registration_verification()
-
-        return jsonify({
-            "success": False,
-            "message": "An account with this email already exists."
-        }), 409
-
-    now = current_time()
-
-    if session.get("registration_otp_email") == email:
-
-        last_sent = session.get(
-            "registration_otp_last_sent", 0
-        )
-
-        if (
-            isinstance(last_sent, (int, float))
-            and now - last_sent < OTP_RESEND_SECONDS
-        ):
-
-            remaining = int(
-                OTP_RESEND_SECONDS - (now - last_sent)
-            ) + 1
-
-            return jsonify({
-                "success": False,
-                "message": (
-                    f"Please wait {remaining} seconds before requesting another OTP."
-                )
-            }), 429
-
-    otp = f"{secrets.randbelow(1000000):06d}"
-
-    try:
-
-        send_registration_otp(email, otp)
-
-    except Exception:
-
-        app.logger.exception("Gmail OTP delivery failed")
-
-        return jsonify({
-            "success": False,
-            "message": (
-                "Unable to send OTP. Please check Gmail SMTP settings "
-                "and try again."
-            )
-        }), 500
-
-    # Save OTP details only after the email has been sent successfully.
-    clear_registration_otp()
-    clear_registration_verification()
-
-    session["registration_otp_hash"] = hash_otp(otp)
-    session["registration_otp_email"] = email
-    session["registration_otp_created"] = now
-    session["registration_otp_last_sent"] = now
-    session["registration_otp_attempts"] = 0
-
-    return jsonify({
-        "success": True,
-        "message": (
-            "OTP sent successfully. Check your Gmail Inbox and Spam folder."
-        )
-    }), 200
-
-
-# =========================================================
-# VERIFY REGISTRATION OTP
-# =========================================================
-
-@app.route("/register/verify-otp", methods=["POST"])
-def verify_registration_otp():
-
-    if current_user.is_authenticated:
-
-        return jsonify({
-            "success": False,
-            "message": "You are already logged in."
-        }), 403
-
-    email = request.form.get(
-        "email", ""
-    ).strip().lower()
-
-    otp = request.form.get(
-        "otp", ""
-    ).strip()
-
-    if not is_valid_gmail(email):
-
-        return jsonify({
-            "success": False,
-            "message": "Enter a valid Gmail address."
-        }), 400
-
-    otp_hash = session.get("registration_otp_hash")
-    otp_email = session.get("registration_otp_email")
-    created_at = session.get("registration_otp_created")
-
-    attempts = session.get(
-        "registration_otp_attempts", 0
-    )
-
-    if (
-        not otp_hash
-        or not otp_email
-        or email != otp_email
-    ):
-
-        return jsonify({
-            "success": False,
-            "message": "Please request a new OTP for this email."
-        }), 400
-
-    if not isinstance(created_at, (int, float)):
-
-        clear_registration_otp()
-
-        return jsonify({
-            "success": False,
-            "message": "OTP expired. Please request a new OTP."
-        }), 400
-
-    if current_time() - created_at > OTP_EXPIRY_SECONDS:
-
-        clear_registration_otp()
-
-        return jsonify({
-            "success": False,
-            "message": "OTP expired. Please request a new OTP."
-        }), 400
-
-    if not isinstance(attempts, int) or attempts >= OTP_MAX_ATTEMPTS:
-
-        clear_registration_otp()
-
-        return jsonify({
-            "success": False,
-            "message": "Too many attempts. Please request a new OTP."
-        }), 429
-
-    if not re.fullmatch(r"\d{6}", otp):
-
-        session["registration_otp_attempts"] = attempts + 1
-
-        return jsonify({
-            "success": False,
-            "message": "Enter a valid 6-digit OTP."
-        }), 400
-
-    if not hmac.compare_digest(
-        hash_otp(otp),
-        otp_hash
-    ):
-
-        session["registration_otp_attempts"] = attempts + 1
-
-        return jsonify({
-            "success": False,
-            "message": "Incorrect OTP. Please try again."
-        }), 400
-
-    existing_student = db.session.execute(
-        db.select(Student).filter_by(email=email)
-    ).scalar_one_or_none()
-
-    if existing_student:
-
-        clear_registration_otp()
-        clear_registration_verification()
-
-        return jsonify({
-            "success": False,
-            "message": "This email is already registered."
-        }), 409
-
-    # Set verification details BEFORE clearing OTP.
-    session["verified_registration_email"] = email
-    session["verified_registration_at"] = current_time()
-
-    # This function deliberately preserves verified email and timestamp.
-    clear_registration_otp()
-
-    return jsonify({
-        "success": True,
-        "message": "Gmail verified successfully."
-    }), 200
-
-
+ 
 # =========================================================
 # STUDENT LOGIN
 # =========================================================
@@ -3455,238 +2956,7 @@ def profile():
 # =========================================================
 
  
-# =========================================================
-# REQUEST ACCOUNT DELETION OTP
-# =========================================================
-
-@app.route("/delete-account", methods=["POST"])
-@login_required
-def delete_account():
-
-    student = db.session.get(Student, current_user.id)
-
-    if student is None:
-        logout_user()
-        session.clear()
-        return redirect(url_for("home"))
-
-    now = current_time()
-
-    # Prevent repeated OTP requests.
-    last_sent = session.get("delete_account_last_sent")
-
-    if (
-        isinstance(last_sent, (int, float))
-        and now - last_sent < 60
-    ):
-        flash(
-            "Please wait before requesting another OTP.",
-            "error"
-        )
-        return redirect(url_for("profile"))
-
-    otp = f"{secrets.randbelow(1000000):06d}"
-
-    try:
-        send_account_deletion_otp(student.email, otp)
-
-        clear_account_deletion_session()
-
-        session["delete_account_otp_hash"] = hash_otp(otp)
-        session["delete_account_email"] = student.email
-        session["delete_account_student_id"] = student.id
-        session["delete_account_created"] = now
-        session["delete_account_last_sent"] = now
-        session["delete_account_attempts"] = 0
-
-        flash(
-            "Account deletion OTP sent to your registered Gmail.",
-            "success"
-        )
-
-        return redirect(url_for("verify_delete_account"))
-
-    except Exception:
-        app.logger.exception("Account deletion OTP delivery failed")
-
-        flash(
-            "Unable to send the OTP. Please try again later.",
-            "error"
-        )
-
-        return redirect(url_for("profile"))
-
-
-# =========================================================
-# VERIFY ACCOUNT DELETION OTP
-# =========================================================
-
-@app.route("/delete-account/verify", methods=["GET", "POST"])
-@login_required
-def verify_delete_account():
-
-    otp_hash = session.get("delete_account_otp_hash")
-    email = session.get("delete_account_email")
-    student_id = session.get("delete_account_student_id")
-    created_at = session.get("delete_account_created")
-
-    if (
-        not otp_hash
-        or not email
-        or student_id != current_user.id
-        or not isinstance(created_at, (int, float))
-    ):
-        clear_account_deletion_session()
-
-        flash(
-            "Please request a new account deletion OTP.",
-            "error"
-        )
-        return redirect(url_for("profile"))
-
-    if current_time() - created_at > 300:
-        clear_account_deletion_session()
-
-        flash(
-            "OTP expired. Please request a new one.",
-            "error"
-        )
-        return redirect(url_for("profile"))
-
-    if request.method == "POST":
-
-        otp = request.form.get("otp", "").strip()
-        attempts = session.get("delete_account_attempts", 0)
-
-        if not isinstance(attempts, int) or attempts >= 5:
-            clear_account_deletion_session()
-
-            flash(
-                "Too many incorrect attempts. Please start again.",
-                "error"
-            )
-            return redirect(url_for("profile"))
-
-        if (
-            not re.fullmatch(r"\d{6}", otp)
-            or not hmac.compare_digest(hash_otp(otp), otp_hash)
-        ):
-            session["delete_account_attempts"] = attempts + 1
-
-            flash(
-                "Incorrect OTP. Please try again.",
-                "error"
-            )
-            return redirect(url_for("verify_delete_account"))
-
-        student = db.session.get(Student, current_user.id)
-
-        if (
-            student is None
-            or student.email != email
-            or student.id != student_id
-        ):
-            clear_account_deletion_session()
-
-            flash(
-                "Account verification failed.",
-                "error"
-            )
-            return redirect(url_for("home"))
-
-        # OTP verified. Continue to final confirmation.
-        clear_account_deletion_session()
-
-        session["delete_account_verified_id"] = student.id
-        session["delete_account_verified_at"] = current_time()
-
-        return redirect(url_for("confirm_delete_account"))
-
-    return render_template_string(DELETE_ACCOUNT_OTP_HTML)
-
-
-# =========================================================
-# FINAL ACCOUNT DELETION CONFIRMATION
-# =========================================================
-
-@app.route("/delete-account/confirm", methods=["GET", "POST"])
-@login_required
-def confirm_delete_account():
-
-    student_id = session.get("delete_account_verified_id")
-    verified_at = session.get("delete_account_verified_at")
-
-    if (
-        student_id != current_user.id
-        or not isinstance(verified_at, (int, float))
-        or current_time() - verified_at > 300
-    ):
-        session.pop("delete_account_verified_id", None)
-        session.pop("delete_account_verified_at", None)
-
-        flash(
-            "Verification expired. Please request a new OTP.",
-            "error"
-        )
-        return redirect(url_for("profile"))
-
-    if request.method == "POST":
-
-        if request.form.get("confirmation") != "DELETE":
-            flash(
-                "Please confirm account deletion.",
-                "error"
-            )
-            return redirect(url_for("confirm_delete_account"))
-
-        student = db.session.get(Student, current_user.id)
-
-        if student is None:
-            logout_user()
-            session.clear()
-            return redirect(url_for("home"))
-
-        try:
-            # Preserve project and payment history.
-            # Remove/anonymize personal account information.
-            student_id = student.id
-
-            student.name = "Deleted User"
-            student.email = f"deleted-{student_id}@deleted.invalid"
-            student.phone = ""
-            student.college = ""
-            student.course = ""
-
-            student.password_hash = generate_password_hash(
-                secrets.token_urlsafe(48)
-            )
-
-            db.session.commit()
-
-            logout_user()
-            session.clear()
-
-            flash(
-                "Your Brightline account has been deleted successfully.",
-                "success"
-            )
-
-            return redirect(url_for("home"))
-
-        except Exception:
-            db.session.rollback()
-
-            app.logger.exception("Account deletion failed")
-
-            flash(
-                "Account deletion failed. Please try again.",
-                "error"
-            )
-
-            return redirect(url_for("profile"))
-
-    return render_template_string(DELETE_ACCOUNT_CONFIRM_HTML)
-
+ 
 # =========================================================
 # STUDENT LOGOUT
 # =========================================================

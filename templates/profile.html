@@ -332,33 +332,7 @@
         </div>
     </form>
 
-<section class="danger-zone">
-
-    <h2>Delete My Account</h2>
-
-    <p>
-        Permanently delete your Brightline account.
-             </p>
-
-    <form method="POST"
-          action="{{ url_for('delete_account') }}"
-          onsubmit="return confirmAccountDeletion();">
-
-        <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token() }}">
-
-        
-
-       
-
-        <button type="submit" class="delete-account-btn">
-            Delete My Account
-        </button>
-
-    </form>
-
-</section>
+  
 </main>
 
 {% endblock %}
@@ -396,10 +370,6 @@
         document.getElementById("saveBtn").hidden = true;
         document.getElementById("cancelBtn").hidden = true;
     }
-    function confirmAccountDeletion() {
-    return confirm(
-        "Are you sure you want to permanently delete your Brightline account? This action cannot be undone."
-    );
-}
+  
 </script>
 {% endblock %}
