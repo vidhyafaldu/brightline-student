@@ -104,6 +104,33 @@
             background: #1d4ed8;
         }
 
+        .register-button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .otp-button {
+            width: 100%;
+            padding: 12px;
+            background: #0f766e;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .otp-button:hover {
+            background: #115e59;
+        }
+
+        .otp-button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
         .message {
             padding: 12px;
             border-radius: 8px;
@@ -127,6 +154,31 @@
             color: #b91c1c;
             font-size: 12px;
             margin-top: 6px;
+        }
+
+        .otp-section {
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            margin-bottom: 17px;
+        }
+
+        .otp-message {
+            font-size: 13px;
+            margin-top: 10px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .verified-message {
+            display: none;
+            padding: 12px;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 17px;
         }
 
         .login-link {
@@ -162,112 +214,495 @@
 </head>
 
 <body>
-    <main class="register-container">
 
-        <div class="logo">Brightline</div>
-        <p class="subtitle">Student Project &amp; Internship Assistance</p>
+<main class="register-container">
 
-        <h1>Create Your Account</h1>
-        <p class="description">
-            Register to explore projects and manage your project requests.
-        </p>
+    <div class="logo">Brightline</div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="message {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
+    <p class="subtitle">
+        Student Project &amp; Internship Assistance
+    </p>
 
-        <form method="POST" action="{{ url_for('register') }}">
-            {{ form.hidden_tag() }}
+    <h1>Create Your Account</h1>
 
-            <div class="form-group">
-                {{ form.name.label }}
-                {{ form.name(
-                    placeholder="Enter your full name",
-                    autocomplete="name",
-                    required=true
-                ) }}
-                {% for error in form.name.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
+    <p class="description">
+        Register to explore projects and manage your project requests.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
             </div>
+        {% endfor %}
+    {% endwith %}
 
-            <div class="form-group">
-                {{ form.email.label }}
-                {{ form.email(
-                    placeholder="Enter your email address",
-                    autocomplete="email",
-                    required=true
-                ) }}
-                {% for error in form.email.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
+    <form method="POST" action="{{ url_for('register') }}" id="registerForm">
 
-            <div class="form-group">
-                {{ form.phone.label }}
-                {{ form.phone(
-                    placeholder="Enter your mobile number",
-                    autocomplete="tel",
-                    required=true
-                ) }}
-                {% for error in form.phone.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
+        {{ form.hidden_tag() }}
 
-            <div class="form-group">
-                {{ form.college.label }}
-                {{ form.college(
-                    placeholder="Enter your college name",
-                    autocomplete="organization",
-                    required=true
-                ) }}
-                {% for error in form.college.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
-
-            <div class="form-group">
-                {{ form.course.label }}
-                {{ form.course(
-                    placeholder="e.g. MCA, BCA, B.Tech",
-                    required=true
-                ) }}
-                {% for error in form.course.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
-
-            <div class="form-group">
-                {{ form.password.label }}
-                {{ form.password(
-                    placeholder="Create a password (minimum 8 characters)",
-                    autocomplete="new-password",
-                    minlength="8",
-                    required=true
-                ) }}
-                {% for error in form.password.errors %}
-                    <small class="field-error">{{ error }}</small>
-                {% endfor %}
-            </div>
-
-            {{ form.submit(
-                class="register-button",
-                value="Create Account"
+        <div class="form-group">
+            {{ form.name.label }}
+            {{ form.name(
+                placeholder="Enter your full name",
+                autocomplete="name",
+                required=true
             ) }}
-        </form>
 
-        <p class="login-link">
-            Already have an account?
-            <a href="{{ url_for('login') }}">Login here</a>
-        </p>
+            {% for error in form.name.errors %}
+                <small class="field-error">{{ error }}</small>
+            {% endfor %}
+        </div>
 
-        <a class="back-link" href="{{ url_for('home') }}">
-            &larr; Back to Home
-        </a>
+        <div class="form-group">
 
-    </main>
+            {{ form.email.label }}
+
+            {{ form.email(
+                id="email",
+                placeholder="Enter your Gmail address",
+                autocomplete="email",
+                required=true
+            ) }}
+
+            {% for error in form.email.errors %}
+                <small class="field-error">{{ error }}</small>
+            {% endfor %}
+
+            <button
+                type="button"
+                id="sendOtpButton"
+                class="otp-button">
+                Send Gmail OTP
+            </button>
+
+            <p
+                id="sendOtpStatus"
+                class="otp-message"
+                role="status"
+                aria-live="polite">
+            </p>
+
+        </div>
+
+        <div class="otp-section" id="otpSection" hidden>
+
+            <div class="form-group">
+
+                <label for="otp">Enter 6-digit Gmail OTP</label>
+
+                <input
+                    type="text"
+                    id="otp"
+                    maxlength="6"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    placeholder="Enter OTP">
+
+                <button
+                    type="button"
+                    id="verifyOtpButton"
+                    class="otp-button">
+                    Verify Gmail
+                </button>
+
+                <p
+                    id="otpMessage"
+                    class="otp-message"
+                    role="status"
+                    aria-live="polite">
+                </p>
+
+            </div>
+
+        </div>
+
+        <div
+            id="emailVerifiedMessage"
+            class="verified-message"
+            role="status">
+            ✓ Gmail address verified successfully!
+        </div>
+
+        <div class="form-group">
+
+            {{ form.phone.label }}
+
+            {{ form.phone(
+                id="phone",
+                placeholder="Enter 10-digit mobile number",
+                autocomplete="tel",
+                maxlength="10",
+                inputmode="numeric",
+                required=true
+            ) }}
+
+            {% for error in form.phone.errors %}
+                <small class="field-error">{{ error }}</small>
+            {% endfor %}
+
+        </div>
+
+        <div class="form-group">
+
+            {{ form.college.label }}
+
+            {{ form.college(
+                placeholder="Enter your college name",
+                autocomplete="organization",
+                required=true
+            ) }}
+
+            {% for error in form.college.errors %}
+                <small class="field-error">{{ error }}</small>
+            {% endfor %}
+
+        </div>
+
+        <div class="form-group">
+
+            {{ form.course.label }}
+
+            {{ form.course(
+                placeholder="e.g. MCA, BCA, B.Tech",
+                required=true
+            ) }}
+
+            {% for error in form.course.errors %}
+                <small class="field-error">{{ error }}</small>
+            {% endfor %}
+
+        </div>
+
+        <div class="form-group">
+
+            {{ form.password.label }}
+
+            {{ form.password(
+                placeholder="Create a password (minimum 8 characters)",
+                autocomplete="new-password",
+                minlength="8",
+                required=true
+            ) }}
+
+            {% for error in form.password.errors %}
+                <small class="field-error">{{ error }}</small>
+            {% endfor %}
+
+        </div>
+
+        {{ form.submit(
+            id="registerButton",
+            class="register-button",
+            value="Create Account"
+        ) }}
+
+    </form>
+
+    <p class="login-link">
+        Already have an account?
+        <a href="{{ url_for('login') }}">Login here</a>
+    </p>
+
+    <a class="back-link" href="{{ url_for('home') }}">
+        &larr; Back to Home
+    </a>
+
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const emailInput = document.getElementById("email");
+    const phoneInput = document.getElementById("phone");
+    const otpInput = document.getElementById("otp");
+
+    const sendButton = document.getElementById("sendOtpButton");
+    const verifyButton = document.getElementById("verifyOtpButton");
+
+    const otpSection = document.getElementById("otpSection");
+    const otpMessage = document.getElementById("otpMessage");
+    const sendOtpStatus = document.getElementById("sendOtpStatus");
+
+    const verifiedMessage =
+        document.getElementById("emailVerifiedMessage");
+
+    const registerButton =
+        document.getElementById("registerButton");
+
+    const registerForm =
+        document.getElementById("registerForm");
+
+    let verifiedEmail = "";
+
+    registerButton.disabled = true;
+
+    function getCsrfToken() {
+        const token = document.querySelector(
+            'input[name="csrf_token"]'
+        );
+
+        return token ? token.value : "";
+    }
+
+    function isValidGmail(email) {
+        return /^[A-Za-z0-9._%+-]+@gmail\.com$/i.test(email);
+    }
+
+    function isValidPhone(phone) {
+        return /^[6-9]\d{9}$/.test(phone);
+    }
+
+    async function sendRequest(url, data) {
+
+        const response = await fetch(url, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-CSRFToken": getCsrfToken()
+            },
+            body: new URLSearchParams(data)
+        });
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch {
+            throw new Error(
+                "Server returned an invalid response. Please try again."
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Something went wrong."
+            );
+        }
+
+        return result;
+    }
+
+    function invalidateVerification() {
+
+        verifiedEmail = "";
+
+        verifiedMessage.style.display = "none";
+        otpSection.hidden = true;
+
+        otpInput.value = "";
+        otpMessage.textContent = "";
+        sendOtpStatus.textContent = "";
+
+        registerButton.disabled = true;
+
+        sendButton.disabled = false;
+        sendButton.textContent = "Send Gmail OTP";
+    }
+
+    // Reset verification if Gmail changes.
+    emailInput.addEventListener("input", function () {
+        invalidateVerification();
+    });
+
+    // Reset verification if phone number changes.
+    phoneInput.addEventListener("input", function () {
+        invalidateVerification();
+    });
+
+    // SEND GMAIL OTP
+    sendButton.addEventListener("click", async function () {
+
+        const email = emailInput.value.trim().toLowerCase();
+        const phone = phoneInput.value.trim();
+
+        otpSection.hidden = true;
+        otpMessage.textContent = "";
+        sendOtpStatus.textContent = "";
+
+        // Validate Gmail format first.
+        if (!email) {
+            sendOtpStatus.textContent =
+                "Please enter your Gmail address first.";
+
+            emailInput.focus();
+            return;
+        }
+
+        if (!isValidGmail(email)) {
+            sendOtpStatus.textContent =
+                "Please enter a valid Gmail address ending in @gmail.com.";
+
+            emailInput.focus();
+            return;
+        }
+
+        // Validate phone BEFORE sending OTP.
+        if (!phone) {
+            sendOtpStatus.textContent =
+                "Please enter your mobile number first.";
+
+            phoneInput.focus();
+            return;
+        }
+
+        if (!isValidPhone(phone)) {
+            sendOtpStatus.textContent =
+                "Invalid mobile number. Enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9.";
+
+            phoneInput.focus();
+            return;
+        }
+
+        sendButton.disabled = true;
+        sendOtpStatus.textContent = "Sending OTP to your Gmail...";
+
+        try {
+
+            const result = await sendRequest(
+                "{{ url_for('send_registration_otp_route') }}",
+                {
+                    email: email
+                }
+            );
+
+            if (!result.success) {
+                throw new Error(
+                    result.message || "Unable to send OTP."
+                );
+            }
+
+            // Show OTP box ONLY after successful server response.
+            otpSection.hidden = false;
+
+            sendOtpStatus.textContent =
+                result.message ||
+                "OTP sent successfully. Check your Gmail Inbox and Spam folder.";
+
+            otpInput.focus();
+
+        } catch (error) {
+
+            // Keep OTP box hidden if sending fails.
+            otpSection.hidden = true;
+            sendOtpStatus.textContent = error.message;
+
+        } finally {
+
+            sendButton.disabled = false;
+
+        }
+
+    });
+
+    // VERIFY GMAIL OTP
+    verifyButton.addEventListener("click", async function () {
+
+        const email = emailInput.value.trim().toLowerCase();
+        const phone = phoneInput.value.trim();
+        const otp = otpInput.value.trim();
+
+        if (!isValidGmail(email)) {
+            otpMessage.textContent =
+                "Please enter a valid Gmail address.";
+            return;
+        }
+
+        if (!isValidPhone(phone)) {
+            otpMessage.textContent =
+                "Please enter a valid 10-digit Indian mobile number.";
+            return;
+        }
+
+        if (!/^\d{6}$/.test(otp)) {
+            otpMessage.textContent =
+                "Please enter a valid 6-digit OTP.";
+            return;
+        }
+
+        verifyButton.disabled = true;
+        otpMessage.textContent = "Verifying your Gmail OTP...";
+
+        try {
+
+            const result = await sendRequest(
+                "{{ url_for('verify_registration_otp') }}",
+                {
+                    email: email,
+                    otp: otp
+                }
+            );
+
+            if (!result.success) {
+                throw new Error(
+                    result.message || "OTP verification failed."
+                );
+            }
+
+            verifiedEmail = email;
+
+            otpSection.hidden = true;
+            verifiedMessage.style.display = "block";
+
+            sendOtpStatus.textContent =
+                "Gmail verified successfully.";
+
+            registerButton.disabled = false;
+
+            sendButton.textContent = "Gmail Verified";
+            sendButton.disabled = true;
+
+        } catch (error) {
+
+            otpMessage.textContent = error.message;
+
+        } finally {
+
+            verifyButton.disabled = false;
+
+        }
+
+    });
+
+    // PREVENT REGISTRATION WITHOUT GMAIL VERIFICATION.
+    registerForm.addEventListener("submit", function (event) {
+
+        const currentEmail =
+            emailInput.value.trim().toLowerCase();
+
+        const currentPhone =
+            phoneInput.value.trim();
+
+        if (!isValidGmail(currentEmail)) {
+            event.preventDefault();
+
+            alert("Please enter a valid Gmail address.");
+            emailInput.focus();
+            return;
+        }
+
+        if (!isValidPhone(currentPhone)) {
+            event.preventDefault();
+
+            alert("Please enter a valid 10-digit Indian mobile number.");
+            phoneInput.focus();
+            return;
+        }
+
+        if (!verifiedEmail || verifiedEmail !== currentEmail) {
+
+            event.preventDefault();
+
+            invalidateVerification();
+
+            alert("Please verify your Gmail address first.");
+        }
+
+    });
+
+});
+</script>
+
 </body>
 </html>
