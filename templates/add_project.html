@@ -1,14 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Project | Brightline Admin</title>
+
+    <title>{{ "Edit Project" if project else "Add Project" }} | Brightline Admin</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -24,7 +24,7 @@
             padding: 32px;
             background: white;
             border-radius: 15px;
-            box-shadow: 0 8px 30px rgba(20, 55, 110, .08);
+            box-shadow: 0 8px 30px rgba(20,55,110,.08);
         }
 
         .brand {
@@ -34,10 +34,7 @@
             margin-bottom: 25px;
         }
 
-        h1 {
-            font-size: 27px;
-            margin-bottom: 8px;
-        }
+        h1 { font-size: 27px; margin-bottom: 8px; }
 
         .subtitle {
             color: #667085;
@@ -83,9 +80,7 @@
             width: auto;
         }
 
-        .checkbox-row label {
-            margin: 0;
-        }
+        .checkbox-row label { margin: 0; }
 
         .buttons {
             display: flex;
@@ -111,9 +106,7 @@
             flex: 1;
         }
 
-        button:hover {
-            background: #10439c;
-        }
+        button:hover { background: #10439c; }
 
         .cancel {
             border: 1px solid #d0d5dd;
@@ -134,91 +127,164 @@
             color: #067647;
         }
 
-        @media (max-width: 480px) {
-            .container {
-                padding: 23px 18px;
-            }
+        .help {
+            display: block;
+            color: #667085;
+            font-size: 13px;
+            margin-top: 7px;
+        }
 
-            .buttons {
-                flex-direction: column;
-            }
+        .image-preview {
+            margin-top: 15px;
+        }
+
+        .image-preview img {
+            display: block;
+            max-width: 100%;
+            width: 220px;
+            max-height: 160px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 23px 18px; }
+            .buttons { flex-direction: column; }
         }
     </style>
 </head>
 
 <body>
-    <main class="container">
-        <div class="brand">Brightline Admin</div>
+<main class="container">
 
-        <h1>Add New Project</h1>
-        <p class="subtitle">
-            Enter the project details below to add it to your catalog.
-        </p>
+    <div class="brand">Brightline Admin</div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="message {% if category == 'success' %}success{% endif %}" role="alert">
-                    {{ message }}
-                </div>
+    <h1>{{ "Edit Project" if project else "Add New Project" }}</h1>
+
+    <p class="subtitle">
+        {{ "Update the project details below." if project
+           else "Enter the project details below to add it to your catalog." }}
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {% if category == 'success' %}success{% endif %}" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <form
+        method="POST"
+        action="{{ url_for('edit_project', project_id=project.id) if project else url_for('add_project') }}"
+        enctype="multipart/form-data"
+    >
+
+        <!-- Correct CSRF token -->
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="title">Project Title *</label>
+        <input
+            type="text"
+            id="title"
+            name="title"
+            maxlength="150"
+            placeholder="e.g. Online Food Ordering System"
+            value="{{ request.form.get('title', project.title if project else '') }}"
+            required
+        >
+
+        <label for="category">Category *</label>
+        {% set selected_category = request.form.get('category', project.category if project else '') %}
+
+        <select id="category" name="category" required>
+            <option value="">Select a category</option>
+
+            {% for category in [
+                'Web Development',
+                'Python',
+                'Java',
+                'Cloud Computing',
+                'Cybersecurity',
+                'Data Science',
+                'Android Development',
+                'Other'
+            ] %}
+                <option value="{{ category }}"
+                    {% if selected_category == category %}selected{% endif %}>
+                    {{ category }}
+                </option>
             {% endfor %}
-        {% endwith %}
+        </select>
 
-        <form method="POST" action="{{ url_for('add_project') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="description">Project Description *</label>
+        <textarea
+            id="description"
+            name="description"
+            placeholder="Describe the project and its features..."
+            required
+        >{{ request.form.get('description', project.description if project else '') }}</textarea>
 
-            <label for="title">Project Title *</label>
-            <input
-                type="text"
-                id="title"
-                name="title"
-                maxlength="150"
-                placeholder="e.g. Online Food Ordering System"
-                required
-            >
+        <label for="cover_image">Project Cover Image</label>
 
-            <label for="category">Category *</label>
-            <select id="category" name="category" required>
-                <option value="">Select a category</option>
-                <option value="Web Development">Web Development</option>
-                <option value="Python">Python</option>
-                <option value="Java">Java</option>
-                <option value="Cloud Computing">Cloud Computing</option>
-                <option value="Cybersecurity">Cybersecurity</option>
-                <option value="Data Science">Data Science</option>
-                <option value="Android Development">Android Development</option>
-                <option value="Other">Other</option>
-            </select>
-
-            <label for="description">Project Description *</label>
-            <textarea
-                id="description"
-                name="description"
-                placeholder="Describe the project and its features..."
-                required
-            ></textarea>
-
-            <label for="price">Price (₹) *</label>
-            <input
-                type="number"
-                id="price"
-                name="price"
-                min="0"
-                max="99999999.99"
-                step="0.01"
-                placeholder="e.g. 1500.00"
-                required
-            >
-
-            <div class="checkbox-row">
-                <input type="checkbox" id="is_active" name="is_active" checked>
-                <label for="is_active">Make this project active</label>
+        {% if project and project.cover_image %}
+            <div class="image-preview">
+                <p>Current Cover Image:</p>
+                <img
+                    src="{{ url_for('static', filename='uploads/project_covers/' ~ project.cover_image) }}"
+                    alt="Current project cover"
+                >
             </div>
+        {% endif %}
 
-            <div class="buttons">
-                <a class="cancel" href="{{ url_for('admin_dashboard') }}">Cancel</a>
-                <button type="submit">Save Project</button>
-            </div>
-        </form>
-    </main>
+        <input
+            type="file"
+            id="cover_image"
+            name="cover_image"
+            accept=".jpg,.jpeg,.png,.webp"
+        >
+
+        <small class="help">
+            JPG, JPEG, PNG or WEBP. Leave empty to keep the existing image.
+        </small>
+
+        <label for="price">Price (₹) *</label>
+        <input
+            type="number"
+            id="price"
+            name="price"
+            min="0"
+            max="99999999.99"
+            step="0.01"
+            placeholder="e.g. 1500.00"
+            value="{{ request.form.get('price', project.price if project else '') }}"
+            required
+        >
+
+        {% set active_checked = request.form.get('is_active') == 'on' if request.method == 'POST' else (project.is_active if project else true) %}
+
+        <div class="checkbox-row">
+            <input
+                type="checkbox"
+                id="is_active"
+                name="is_active"
+                {% if active_checked %}checked{% endif %}
+            >
+            <label for="is_active">Make this project active</label>
+        </div>
+
+        <div class="buttons">
+            <a class="cancel" href="{{ url_for('admin_dashboard') }}">
+                Cancel
+            </a>
+
+            <button type="submit">
+                {{ "Update Project" if project else "Save Project" }}
+            </button>
+        </div>
+
+    </form>
+</main>
 </body>
 </html>

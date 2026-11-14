@@ -1,6 +1,7 @@
 import os
 import re
 import zipfile
+import uuid
 from pathlib import Path
 from werkzeug.utils import secure_filename
 from pathlib import Path
@@ -32,6 +33,46 @@ load_dotenv()
 app = Flask(__name__)
 UPLOAD_FOLDER = Path(app.root_path) / "uploads" / "projects"
 UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+
+# Project cover images are stored separately from downloadable project ZIP files.
+PROJECT_IMAGE_FOLDER = Path(app.root_path) / "static" / "uploads" / "project_covers"
+PROJECT_IMAGE_FOLDER.mkdir(parents=True, exist_ok=True)
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+def save_project_cover(uploaded_file):
+    """Validate and save a project cover image; return its generated filename."""
+    if not uploaded_file or not uploaded_file.filename:
+        return None
+
+    original_name = secure_filename(uploaded_file.filename)
+    if not original_name or "." not in original_name:
+        raise ValueError("Please choose a valid image file.")
+
+    extension = original_name.rsplit(".", 1)[1].lower()
+    if extension not in ALLOWED_IMAGE_EXTENSIONS:
+        raise ValueError("Only PNG, JPG, JPEG and WEBP images are allowed.")
+
+    header = uploaded_file.stream.read(12)
+    uploaded_file.stream.seek(0)
+    valid = (
+        (extension in {"jpg", "jpeg"} and header.startswith(b"\xff\xd8\xff"))
+        or (extension == "png" and header.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (extension == "webp" and len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP")
+    )
+    if not valid:
+        raise ValueError("The uploaded file does not match its image extension.")
+
+    filename = f"{uuid.uuid4().hex}.{extension}"
+    uploaded_file.save(PROJECT_IMAGE_FOLDER / filename)
+    return filename
+
+def delete_project_cover(filename):
+    """Delete only a generated filename inside the cover-image directory."""
+    if not filename or secure_filename(filename) != filename:
+        return
+    image_path = PROJECT_IMAGE_FOLDER / filename
+    if image_path.is_file():
+        image_path.unlink()
 
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100 MB
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
@@ -95,6 +136,7 @@ class Project(db.Model):
     description = db.Column(db.Text, nullable=False)
     price = db.Column(db.Numeric(10, 2), nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
+    cover_image = db.Column(db.String(255), nullable=True)
 
 
 class Admin(UserMixin, db.Model):
@@ -178,6 +220,23 @@ def admin_login():
 @app.route("/admin/projects/add", methods=["GET", "POST"])
 @admin_required
 def add_project():
+    return save_project_form()
+
+
+@app.route("/admin/projects/<int:project_id>/edit", methods=["GET", "POST"])
+@admin_required
+def edit_project(project_id):
+    project = db.get_or_404(Project, project_id)
+    return save_project_form(project)
+
+
+def save_project_form(project=None):
+    is_edit = project is not None
+    allowed_categories = {
+        "Web Development", "Python", "Java", "Cloud Computing",
+        "Cybersecurity", "Data Science", "Android Development", "Other",
+    }
+
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         category = request.form.get("category", "").strip()
@@ -185,55 +244,83 @@ def add_project():
         price_text = request.form.get("price", "").strip()
         is_active = request.form.get("is_active") == "on"
 
-        allowed_categories = {
-            "Web Development",
-            "Python",
-            "Java",
-            "Cloud Computing",
-            "Cybersecurity",
-            "Data Science",
-            "Android Development",
-            "Other",
-        }
-
-        if not title or not description or category not in allowed_categories:
-            flash("Please enter valid project details.", "error")
-            return render_template("add_project.html")
+        if not title or len(title) > 150 or not description or category not in allowed_categories:
+            flash("Please enter a title, description and valid category.", "error")
+            return render_template("add_project.html", project=project)
 
         try:
             price = Decimal(price_text)
-            if (
-                not price.is_finite()
-                or price < 0
-                or price > Decimal("99999999.99")
-            ):
+            if not price.is_finite() or price < 0 or price > Decimal("99999999.99"):
                 raise InvalidOperation
             price = price.quantize(Decimal("0.01"))
         except (InvalidOperation, ValueError):
-            flash("Please enter a valid price.", "error")
-            return render_template("add_project.html")
+            flash("Please enter a valid project price.", "error")
+            return render_template("add_project.html", project=project)
 
-        project = Project(
-            title=title,
-            category=category,
-            description=description,
-            price=price,
-            is_active=is_active,
-        )
+        new_cover = None
+        uploaded_image = request.files.get("cover_image")
+        try:
+            if uploaded_image and uploaded_image.filename:
+                new_cover = save_project_cover(uploaded_image)
+        except ValueError as error:
+            flash(str(error), "error")
+            return render_template("add_project.html", project=project)
+
+        old_cover = project.cover_image if is_edit and new_cover else None
+        if is_edit:
+            project.title = title
+            project.category = category
+            project.description = description
+            project.price = price
+            project.is_active = is_active
+            if new_cover:
+                project.cover_image = new_cover
+        else:
+            project = Project(
+                title=title, category=category, description=description,
+                price=price, is_active=is_active, cover_image=new_cover,
+            )
+            db.session.add(project)
 
         try:
-            db.session.add(project)
             db.session.commit()
+            if old_cover:
+                delete_project_cover(old_cover)
+            flash("Project updated successfully." if is_edit else "Project added successfully.", "success")
+            return redirect(url_for("admin_dashboard"))
         except Exception:
             db.session.rollback()
+            if new_cover:
+                delete_project_cover(new_cover)
             app.logger.exception("Could not save project")
             flash("Project could not be saved. Please try again.", "error")
-            return render_template("add_project.html")
 
-        flash("Project added successfully.", "success")
+    return render_template("add_project.html", project=project)
+
+
+@app.route("/admin/projects/<int:project_id>/delete", methods=["POST"])
+@admin_required
+def delete_project(project_id):
+    project = db.get_or_404(Project, project_id)
+    has_requests = db.session.execute(
+        db.select(ProjectRequest.id).filter_by(project_id=project_id).limit(1)
+    ).first()
+    if has_requests:
+        flash("This project has student requests and cannot be deleted. Mark it inactive instead.", "error")
         return redirect(url_for("admin_dashboard"))
 
-    return render_template("add_project.html")
+    old_cover = project.cover_image
+    try:
+        db.session.delete(project)
+        db.session.commit()
+        if old_cover:
+            delete_project_cover(old_cover)
+        flash("Project deleted successfully.", "success")
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Could not delete project")
+        flash("Project could not be deleted. Please try again.", "error")
+    return redirect(url_for("admin_dashboard"))
 
 
 @app.route("/admin/dashboard")

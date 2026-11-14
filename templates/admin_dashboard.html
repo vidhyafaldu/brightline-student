@@ -126,39 +126,122 @@
         margin-top: 7px;
     }
 
-    .dashboard-table-wrap {
-        width: 100%;
-        overflow-x: auto;
-    }
 
-    .dashboard-table {
-        width: 100%;
-        border-collapse: collapse;
-        min-width: 650px;
-    }
+.dashboard-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
 
-    .dashboard-table th,
-    .dashboard-table td {
-        text-align: left;
-        padding: 16px 20px;
-        border-bottom: 1px solid #eef1f6;
-        font-size: 14px;
-        vertical-align: top;
-    }
+.dashboard-table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+}
 
-    .dashboard-table th {
-        background: #f8faff;
-        color: #475467;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        white-space: nowrap;
-    }
+.dashboard-table th,
+.dashboard-table td {
+    padding: 18px 16px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 14px;
+}
 
-    .dashboard-table td {
-        color: #475467;
-        overflow-wrap: anywhere;
-    }
+.dashboard-table th {
+    background: #f7f9ff;
+    color: #344054;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.dashboard-table td {
+    color: #475467;
+    overflow-wrap: normal;
+}
+
+.dashboard-table td:nth-child(1) {
+    width: 55px;
+}
+
+.dashboard-table td:nth-child(2) {
+    width: 110px;
+}
+
+.dashboard-table td:nth-child(3) {
+    min-width: 260px;
+}
+
+.dashboard-table td:nth-child(4) {
+    min-width: 150px;
+}
+
+.dashboard-table td:nth-child(5),
+.dashboard-table td:nth-child(6) {
+    white-space: nowrap;
+}
+
+.dashboard-table td:last-child {
+    min-width: 150px;
+    white-space: nowrap;
+}
+
+.project-cover {
+    width: 85px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid #e5e7eb;
+}
+
+.project-cover-placeholder {
+    width: 85px;
+    height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef2ff;
+    border-radius: 9px;
+    color: #315cff;
+    font-size: 12px;
+}
+
+.dashboard-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.dashboard-actions a,
+.dashboard-actions button {
+    width: 100px;
+    min-height: 38px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.dashboard-actions a {
+    color: #315cff;
+    background: white;
+    border: 1px solid #315cff;
+    text-decoration: none;
+}
+
+.dashboard-actions button {
+    color: white;
+    background: #dc2626;
+    border: none;
+}
+
 
     .dashboard-table td strong {
         color: #101b36;
@@ -357,66 +440,85 @@
                 <table class="dashboard-table">
 
                     <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Project</th>
-                            <th>Category</th>
-                            <th>Price</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
+    <tr>
+        <th>ID</th>
+        <th>Cover</th>
+        <th>Project</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Status</th>
+        <th>Actions</th>
+    </tr>
+</thead>
+                   
+<tbody>
+    {% for project in projects %}
+    <tr>
+        <td>{{ project.id }}</td>
 
-                    <tbody>
+        <td>
+            {% if project.cover_image %}
+                <img
+                    src="{{ url_for('static', filename='uploads/project_covers/' ~ project.cover_image) }}"
+                    class="project-cover"
+                    alt="{{ project.title }}"
+                >
+            {% else %}
+                <div class="project-cover-placeholder">
+                    No Image
+                </div>
+            {% endif %}
+        </td>
 
-                        {% for project in projects %}
+        <td>
+            <strong>{{ project.title }}</strong>
+            <p class="dashboard-subtitle">
+                {{ project.description|truncate(100) }}
+            </p>
+        </td>
 
-                            <tr>
+        <td>
+            <span class="dashboard-category">
+                {{ project.category }}
+            </span>
+        </td>
 
-                                <td>{{ project.id }}</td>
+        <td>₹{{ "%.2f"|format(project.price) }}</td>
 
-                                <td>
-                                    <strong>
-                                        {{ project.title }}
-                                    </strong>
+        <td>
+            {% if project.is_active %}
+                <span class="dashboard-status">Active</span>
+            {% else %}
+                <span class="dashboard-status dashboard-status-inactive">
+                    Inactive
+                </span>
+            {% endif %}
+        </td>
 
-                                    <p class="dashboard-subtitle">
-                                        {{ project.description|truncate(90) }}
-                                    </p>
-                                </td>
+        <td>
+            <div class="dashboard-actions">
+                <a href="{{ url_for('edit_project', project_id=project.id) }}">
+                    Edit
+                </a>
 
-                                <td>
-                                    <span class="dashboard-category">
-                                        {{ project.category }}
-                                    </span>
-                                </td>
+                <form
+                    method="POST"
+                    action="{{ url_for('delete_project', project_id=project.id) }}"
+                    onsubmit="return confirm('Are you sure you want to delete this project?');"
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
+                    <button type="submit">Delete</button>
+                </form>
+            </div>
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
 
-                                <td>
-                                    ₹{{ "%.2f"|format(project.price) }}
-                                </td>
-
-                                <td>
-
-                                    {% if project.is_active %}
-
-                                        <span class="dashboard-status">
-                                            Active
-                                        </span>
-
-                                    {% else %}
-
-                                        <span class="dashboard-status dashboard-status-inactive">
-                                            Inactive
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
 
                 </table>
 
