@@ -5,7 +5,7 @@ venv/
 __pycache__/
 *.py[cod]
 instance/
-uploads/
+/uploads/
 *.log
 brightline_db.sql
 app_backup.py
