@@ -32,13 +32,6 @@
         line-height: 1.6;
     }
 
-    .dashboard-heading-actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
     .dashboard-btn {
         display: inline-flex;
         align-items: center;
@@ -49,7 +42,6 @@
         text-decoration: none;
         font-size: 14px;
         font-weight: 700;
-        transition: background 0.2s ease;
     }
 
     .dashboard-btn-primary {
@@ -61,22 +53,9 @@
         background: #2448db;
     }
 
-    .dashboard-btn-secondary {
-        background: white;
-        color: #315cff;
-        border: 1px solid #315cff;
-    }
-
-    .dashboard-btn-secondary:hover {
-        background: #eef3ff;
-    }
-
     .dashboard-stats {
         display: grid;
-        grid-template-columns: repeat(
-            auto-fit,
-            minmax(190px, 1fr)
-        );
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
         gap: 18px;
         margin-bottom: 30px;
     }
@@ -107,10 +86,6 @@
         overflow: hidden;
     }
 
-    .dashboard-panel + .dashboard-panel {
-        margin-top: 25px;
-    }
-
     .dashboard-panel-heading {
         padding: 20px 23px;
         border-bottom: 1px solid #e6eaf2;
@@ -122,139 +97,60 @@
         margin: 0;
     }
 
-    .dashboard-panel-heading .dashboard-subtitle {
-        margin-top: 7px;
+    .dashboard-table-wrap {
+        width: 100%;
+        overflow-x: auto;
     }
 
+    .dashboard-table {
+        width: 100%;
+        min-width: 850px;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
 
-.dashboard-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-}
+    .dashboard-table th,
+    .dashboard-table td {
+        padding: 18px 16px;
+        text-align: left;
+        vertical-align: middle;
+        border-bottom: 1px solid #edf0f5;
+        font-size: 14px;
+    }
 
-.dashboard-table {
-    width: 100%;
-    min-width: 1100px;
-    border-collapse: separate;
-    border-spacing: 0;
-    table-layout: auto;
-}
+    .dashboard-table th {
+        background: #f7f9ff;
+        color: #344054;
+        font-size: 12px;
+        white-space: nowrap;
+    }
 
-.dashboard-table th,
-.dashboard-table td {
-    padding: 18px 16px;
-    text-align: left;
-    vertical-align: middle;
-    border-bottom: 1px solid #edf0f5;
-    font-size: 14px;
-}
-
-.dashboard-table th {
-    background: #f7f9ff;
-    color: #344054;
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-.dashboard-table td {
-    color: #475467;
-    overflow-wrap: normal;
-}
-
-.dashboard-table td:nth-child(1) {
-    width: 55px;
-}
-
-.dashboard-table td:nth-child(2) {
-    width: 110px;
-}
-
-.dashboard-table td:nth-child(3) {
-    min-width: 260px;
-}
-
-.dashboard-table td:nth-child(4) {
-    min-width: 150px;
-}
-
-.dashboard-table td:nth-child(5),
-.dashboard-table td:nth-child(6) {
-    white-space: nowrap;
-}
-
-.dashboard-table td:last-child {
-    min-width: 150px;
-    white-space: nowrap;
-}
-
-.project-cover {
-    width: 85px;
-    height: 65px;
-    object-fit: cover;
-    border-radius: 9px;
-    border: 1px solid #e5e7eb;
-}
-
-.project-cover-placeholder {
-    width: 85px;
-    height: 65px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #eef2ff;
-    border-radius: 9px;
-    color: #315cff;
-    font-size: 12px;
-}
-
-.dashboard-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-}
-
-.dashboard-actions a,
-.dashboard-actions button {
-    width: 100px;
-    min-height: 38px;
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.dashboard-actions a {
-    color: #315cff;
-    background: white;
-    border: 1px solid #315cff;
-    text-decoration: none;
-}
-
-.dashboard-actions button {
-    color: white;
-    background: #dc2626;
-    border: none;
-}
-
+    .dashboard-table td {
+        color: #475467;
+    }
 
     .dashboard-table td strong {
         color: #101b36;
     }
 
-    .dashboard-table .dashboard-description {
-        max-width: 330px;
-        line-height: 1.6;
-        color: #667085;
+    .project-cover {
+        width: 85px;
+        height: 65px;
+        object-fit: cover;
+        border-radius: 9px;
+        border: 1px solid #e5e7eb;
     }
 
-    .dashboard-table .dashboard-subtitle {
-        margin-top: 6px;
+    .project-cover-placeholder {
+        width: 85px;
+        height: 65px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eef2ff;
+        border-radius: 9px;
+        color: #315cff;
+        font-size: 12px;
     }
 
     .dashboard-category {
@@ -281,6 +177,40 @@
         color: #b42318;
     }
 
+    .dashboard-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .dashboard-actions a,
+    .dashboard-actions button {
+        width: 100px;
+        min-height: 38px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .dashboard-actions a {
+        color: #315cff;
+        background: white;
+        border: 1px solid #315cff;
+        text-decoration: none;
+    }
+
+    .dashboard-actions button {
+        color: white;
+        background: #dc2626;
+        border: none;
+    }
+
     .dashboard-empty {
         text-align: center;
         padding: 45px 20px;
@@ -292,11 +222,6 @@
         margin: 0 0 8px;
         color: #101b36;
         font-size: 19px;
-    }
-
-    .dashboard-empty p {
-        margin: 0;
-        font-size: 14px;
     }
 
     .dashboard-footer-note {
@@ -316,34 +241,6 @@
         .dashboard-page-heading h1 {
             font-size: 24px;
         }
-
-        .dashboard-heading-actions {
-            width: 100%;
-        }
-
-        .dashboard-heading-actions .dashboard-btn {
-            flex: 1;
-        }
-
-        .dashboard-panel-heading {
-            padding: 17px;
-        }
-
-        .dashboard-table th,
-        .dashboard-table td {
-            padding: 13px;
-        }
-    }
-
-    @media (max-width: 400px) {
-        .dashboard-heading-actions {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .dashboard-heading-actions .dashboard-btn {
-            width: 100%;
-        }
     }
 </style>
 {% endblock %}
@@ -353,52 +250,34 @@
 
 <div class="dashboard-container">
 
-    <!-- Dashboard Heading -->
-
     <section class="dashboard-page-heading">
-
         <div>
             <h1>Dashboard Overview</h1>
-
             <p class="dashboard-subtitle">
-                Manage your project catalog and student registrations.
+                Manage your Brightline project catalog.
             </p>
         </div>
 
-        <div class="dashboard-heading-actions">
-
-            <a
-                href="{{ url_for('add_project') }}"
-                class="dashboard-btn dashboard-btn-primary"
-            >
+        <div>
+            <a href="{{ url_for('add_project') }}"
+               class="dashboard-btn dashboard-btn-primary">
                 + Add Project
             </a>
-
-            <a
-                href="{{ url_for('admin_requests') }}"
-                class="dashboard-btn dashboard-btn-secondary"
-            >
-                Manage Project Requests
-            </a>
-
         </div>
-
     </section>
 
 
-    <!-- Dashboard Statistics -->
+    <!-- Project Statistics -->
 
     <section class="dashboard-stats">
 
         <div class="dashboard-stat-card">
             <p>Total Projects</p>
-
             <strong>{{ projects|length }}</strong>
         </div>
 
         <div class="dashboard-stat-card">
             <p>Active Projects</p>
-
             <strong>
                 {{ projects|selectattr('is_active')|list|length }}
             </strong>
@@ -406,16 +285,9 @@
 
         <div class="dashboard-stat-card">
             <p>Inactive Projects</p>
-
             <strong>
                 {{ projects|rejectattr('is_active')|list|length }}
             </strong>
-        </div>
-
-        <div class="dashboard-stat-card">
-            <p>Registered Students</p>
-
-            <strong>{{ total_students }}</strong>
         </div>
 
     </section>
@@ -427,202 +299,117 @@
 
         <div class="dashboard-panel-heading">
             <h2>Project Management</h2>
-
             <p class="dashboard-subtitle">
-                View all projects available in your catalog.
+                View and manage all projects in your catalog.
             </p>
         </div>
 
         {% if projects %}
 
-            <div class="dashboard-table-wrap">
+        <div class="dashboard-table-wrap">
 
-                <table class="dashboard-table">
+            <table class="dashboard-table">
 
-                    <thead>
-    <tr>
-        <th>ID</th>
-        <th>Cover</th>
-        <th>Project</th>
-        <th>Category</th>
-        <th>Price</th>
-        <th>Status</th>
-        <th>Actions</th>
-    </tr>
-</thead>
-                   
-<tbody>
-    {% for project in projects %}
-    <tr>
-        <td>{{ project.id }}</td>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cover</th>
+                        <th>Project</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-        <td>
-            {% if project.cover_image %}
-                <img
-                    src="{{ url_for('static', filename='uploads/project_covers/' ~ project.cover_image) }}"
-                    class="project-cover"
-                    alt="{{ project.title }}"
-                >
-            {% else %}
-                <div class="project-cover-placeholder">
-                    No Image
-                </div>
-            {% endif %}
-        </td>
+                <tbody>
+                    {% for project in projects %}
+                    <tr>
 
-        <td>
-            <strong>{{ project.title }}</strong>
-            <p class="dashboard-subtitle">
-                {{ project.description|truncate(100) }}
-            </p>
-        </td>
+                        <td>{{ project.id }}</td>
 
-        <td>
-            <span class="dashboard-category">
-                {{ project.category }}
-            </span>
-        </td>
+                        <td>
+                            {% if project.cover_image %}
+                            <img
+                                src="{{ url_for('static', filename='uploads/project_covers/' ~ project.cover_image) }}"
+                                class="project-cover"
+                                alt="{{ project.title }}"
+                            >
+                            {% else %}
+                            <div class="project-cover-placeholder">
+                                No Image
+                            </div>
+                            {% endif %}
+                        </td>
 
-        <td>₹{{ "%.2f"|format(project.price) }}</td>
+                        <td>
+                            <strong>{{ project.title }}</strong>
+                            <p class="dashboard-subtitle">
+                                {{ project.description|truncate(100) }}
+                            </p>
+                        </td>
 
-        <td>
-            {% if project.is_active %}
-                <span class="dashboard-status">Active</span>
-            {% else %}
-                <span class="dashboard-status dashboard-status-inactive">
-                    Inactive
-                </span>
-            {% endif %}
-        </td>
+                        <td>
+                            <span class="dashboard-category">
+                                {{ project.category }}
+                            </span>
+                        </td>
 
-        <td>
-            <div class="dashboard-actions">
-                <a href="{{ url_for('edit_project', project_id=project.id) }}">
-                    Edit
-                </a>
+                        <td>
+                            ₹{{ "%.2f"|format(project.price) }}
+                        </td>
 
-                <form
-                    method="POST"
-                    action="{{ url_for('delete_project', project_id=project.id) }}"
-                    onsubmit="return confirm('Are you sure you want to delete this project?');"
-                >
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="{{ csrf_token() }}"
-                    >
-                    <button type="submit">Delete</button>
-                </form>
-            </div>
-        </td>
-    </tr>
-    {% endfor %}
-</tbody>
+                        <td>
+                            {% if project.is_active %}
+                            <span class="dashboard-status">Active</span>
+                            {% else %}
+                            <span class="dashboard-status dashboard-status-inactive">
+                                Inactive
+                            </span>
+                            {% endif %}
+                        </td>
 
+                        <td>
+                            <div class="dashboard-actions">
 
-                </table>
+                                <a href="{{ url_for('edit_project', project_id=project.id) }}">
+                                    Edit
+                                </a>
 
-            </div>
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('delete_project', project_id=project.id) }}"
+                                    onsubmit="return confirm('Are you sure you want to delete this project?');"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
 
-        {% else %}
+                                    <button type="submit">Delete</button>
+                                </form>
 
-            <div class="dashboard-empty">
+                            </div>
+                        </td>
 
-                <h3>No projects added yet</h3>
+                    </tr>
+                    {% endfor %}
+                </tbody>
 
-                <p>
-                    Your project catalog is empty.
-                    Use Add Project to create the first entry.
-                </p>
-
-            </div>
-
-        {% endif %}
-
-    </section>
-
-
-    <!-- Registered Students -->
-
-    <section class="dashboard-panel">
-
-        <div class="dashboard-panel-heading">
-
-            <h2>Registered Students</h2>
-
-            <p class="dashboard-subtitle">
-                Student details submitted through the registration form.
-            </p>
+            </table>
 
         </div>
 
-        {% if students %}
-
-            <div class="dashboard-table-wrap">
-
-                <table
-                    class="dashboard-table"
-                    style="min-width: 900px;"
-                >
-
-                    <thead>
-                        <tr>
-                            <th>Student ID</th>
-                            <th>Full Name</th>
-                            <th>Email</th>
-                            <th>Phone</th>
-                            <th>College</th>
-                            <th>Course</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for student in students %}
-
-                            <tr>
-
-                                <td>{{ student.id }}</td>
-
-                                <td>
-                                    <strong>
-                                        {{ student.name }}
-                                    </strong>
-                                </td>
-
-                                <td>{{ student.email }}</td>
-
-                                <td>{{ student.phone }}</td>
-
-                                <td>{{ student.college }}</td>
-
-                                <td>
-                                    <span class="dashboard-category">
-                                        {{ student.course }}
-                                    </span>
-                                </td>
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
         {% else %}
 
-            <div class="dashboard-empty">
-
-                <h3>No students registered yet</h3>
-
-                <p>
-                    Student details will appear here after someone registers.
-                </p>
-
-            </div>
+        <div class="dashboard-empty">
+            <h3>No projects added yet</h3>
+            <p>
+                Your project catalog is empty.
+                Use Add Project to create your first project.
+            </p>
+        </div>
 
         {% endif %}
 

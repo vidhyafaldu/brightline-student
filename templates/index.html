@@ -714,14 +714,12 @@
                 <p class="hero-description">
                     Discover technology projects, strengthen your practical skills,
                     and prepare for your career with Brightline's student project
-                    and internship assistance platform.
+                    showcase platform.
                 </p>
 
                 <div class="hero-actions">
                     <a class="btn" href="#projects">Explore Projects &rarr;</a>
-                    <a class="btn btn-outline" href="{{ url_for('register') }}">
-                        Create Free Account
-                    </a>
+                     
                 </div>
 
                 <p class="hero-note">
@@ -738,6 +736,28 @@
 
                 <div class="visual-caption">
                     Explore technology, build practical skills and prepare for your next opportunity.
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- PROJECT STATISTICS -->
+    <section class="section">
+        <div class="home-container">
+
+            <div class="section-heading">
+                <span class="eyebrow">Brightline Projects</span>
+                <h2>Our Project Collection</h2>
+                <p>
+                    Explore our growing collection of student technology projects.
+                </p>
+            </div>
+
+            <div class="project-stats">
+                <div class="stat-card">
+                    <h2>{{ projects|length }}</h2>
+                    <p>Available Projects</p>
                 </div>
             </div>
 
@@ -810,11 +830,11 @@
         <div class="home-container">
 
             <div class="section-heading">
-                <span class="eyebrow">Explore Opportunities</span>
+                <span class="eyebrow">Explore Our Collection</span>
                 <h2>Discover Student Projects</h2>
                 <p>
-                    Explore available projects, review their descriptions
-                    and choose projects that match your learning interests.
+                    Browse our available projects and explore their features,
+                    technologies and descriptions.
                 </p>
             </div>
 
@@ -837,10 +857,13 @@
 
                         {% else %}
 
-                            <div class="project-cover-placeholder">
-                                <span class="cover-icon">💻</span>
-                                <span>Brightline Student Project</span>
-                            </div>
+                           <div class="project-cover-placeholder">
+    <img
+        src="{{ url_for('static', filename='uploads/project_covers/.jpg') }}"
+        alt="Brightline Student Project"
+        class="project-cover"
+    >
+</div>
 
                         {% endif %}
 
@@ -857,43 +880,11 @@
 
                         <p>{{ project.description }}</p>
 
-                        <div class="project-price">
-                            ₹{{ "%.2f"|format(project.price) }}
-                        </div>
-
                         <div class="project-footer">
-
                             <span>Student Project</span>
-
-                            {% if current_user.is_authenticated %}
-
-                                <form
-                                    action="{{ url_for('add_to_cart', project_id=project.id) }}"
-                                    method="POST"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="{{ csrf_token() }}"
-                                    >
-
-                                    <button type="submit" class="btn">
-                                        Add to Cart 🛒
-                                    </button>
-                                </form>
-
-                            {% else %}
-
-                                <a
-                                    class="btn purchase-btn"
-                                    href="{{ url_for('login') }}"
-                                >
-                                    🛒 Purchase Project
-                                </a>
-
-                            {% endif %}
-
+                            <span>Explore Brightline</span>
                         </div>
+
                     </div>
 
                 </article>
@@ -909,24 +900,6 @@
 
             </div>
 
-            <div class="center-action">
-
-                {% if not current_user.is_authenticated %}
-
-                    <a class="btn" href="{{ url_for('register') }}">
-                        Register to Get Started &rarr;
-                    </a>
-
-                {% else %}
-
-                    <a class="btn" href="{{ url_for('cart') }}">
-                        View My Cart 🛒
-                    </a>
-
-                {% endif %}
-
-            </div>
-
         </div>
     </section>
 
@@ -937,33 +910,33 @@
             <div class="section-heading">
                 <span class="eyebrow">Simple Process</span>
                 <h2>How Brightline Works</h2>
-                <p>Follow a simple process to explore projects and request assistance.</p>
+                <p>Explore technology projects and discover learning opportunities.</p>
             </div>
 
             <div class="steps-grid">
 
                 <article class="step">
                     <div class="step-number">1</div>
-                    <h3>Create an Account</h3>
-                    <p>Register for an account to access project request features.</p>
+                    <h3>Explore Projects</h3>
+                    <p>Browse the available student projects on Brightline.</p>
                 </article>
 
                 <article class="step">
                     <div class="step-number">2</div>
-                    <h3>Explore Projects</h3>
-                    <p>Browse available projects and review their descriptions and pricing.</p>
+                    <h3>Discover Technologies</h3>
+                    <p>Learn about the technologies and tools used in each project.</p>
                 </article>
 
                 <article class="step">
                     <div class="step-number">3</div>
-                    <h3>Submit Your Request</h3>
-                    <p>Add a project to your cart and follow the available request process.</p>
+                    <h3>Build Your Knowledge</h3>
+                    <p>Use project ideas to understand practical programming concepts.</p>
                 </article>
 
                 <article class="step">
                     <div class="step-number">4</div>
-                    <h3>Get Assistance</h3>
-                    <p>Follow up with the project assistance team for the next steps.</p>
+                    <h3>Grow Your Skills</h3>
+                    <p>Strengthen your technical knowledge and prepare for your career.</p>
                 </article>
 
             </div>
@@ -975,26 +948,16 @@
         <div class="home-container">
 
             <div class="cta-box">
-                <h2>Ready to Explore Your Next Project?</h2>
+                <h2>Ready to Explore Student Projects?</h2>
 
                 <p>
-                    Discover available technology projects and take the next step
+                    Discover technology projects and take the next step
                     in developing your practical skills.
                 </p>
 
-                {% if current_user.is_authenticated %}
-
-                    <a class="btn" href="#projects">
-                        Explore Projects &rarr;
-                    </a>
-
-                {% else %}
-
-                    <a class="btn" href="{{ url_for('register') }}">
-                        Get Started Today &rarr;
-                    </a>
-
-                {% endif %}
+                <a class="btn" href="#projects">
+                    Explore Projects &rarr;
+                </a>
 
             </div>
         </div>

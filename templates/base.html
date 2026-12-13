@@ -1,4 +1,4 @@
- 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,7 +11,6 @@
           href="{{ url_for('static', filename='style.css') }}">
 
     <style>
-        /* ===== GLOBAL LAYOUT ===== */
         * {
             box-sizing: border-box;
         }
@@ -40,7 +39,8 @@
             margin-inline: auto;
         }
 
-        /* ===== BRIGHTLINE WELCOME SCREEN (HOMEPAGE ONLY) ===== */
+        /* ===== HOMEPAGE LOADER ===== */
+
         {% if request.path == '/' %}
 
         #brightline-loader {
@@ -127,10 +127,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .loader-spinner {
-                animation: none;
-            }
-
+            .loader-spinner,
             .loader-content {
                 animation: none;
             }
@@ -139,6 +136,7 @@
         {% endif %}
 
         /* ===== HEADER ===== */
+
         .site-header {
             position: relative;
             z-index: 1000;
@@ -203,78 +201,8 @@
             cursor: pointer;
         }
 
-        /* ===== PROFILE DROPDOWN ===== */
-        .profile-dropdown {
-            position: relative;
-        }
-
-        .profile-button {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 42px;
-            padding: 0 12px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: #ffffff;
-            color: #172033;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .profile-button:hover {
-            background: #f8faff;
-            border-color: #cbd5e1;
-        }
-
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            top: calc(100% + 10px);
-            right: 0;
-            z-index: 1100;
-            width: 190px;
-            padding: 8px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
-        }
-
-        .profile-dropdown:hover .dropdown-menu,
-        .profile-dropdown:focus-within .dropdown-menu,
-        .profile-dropdown.open .dropdown-menu {
-            display: block;
-        }
-
-        .dropdown-menu a,
-        .dropdown-menu form button {
-            display: block;
-            width: 100%;
-            padding: 11px 12px;
-            border: 0;
-            border-radius: 8px;
-            background: transparent;
-            color: #334155;
-            font: inherit;
-            font-size: 14px;
-            text-align: left;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .dropdown-menu a:hover,
-        .dropdown-menu form button:hover {
-            background: #f1f5ff;
-            color: #315cff;
-        }
-
-        .dropdown-menu form {
-            margin: 0;
-        }
-
         /* ===== FLASH MESSAGES ===== */
+
         .flash-container {
             padding-top: 16px;
         }
@@ -309,6 +237,7 @@
         }
 
         /* ===== FOOTER ===== */
+
         .site-footer {
             width: 100%;
             margin-top: auto;
@@ -328,7 +257,9 @@
         }
 
         /* ===== RESPONSIVE HEADER ===== */
+
         @media (max-width: 900px) {
+
             .navbar {
                 min-height: 70px;
                 flex-wrap: wrap;
@@ -365,25 +296,10 @@
             .nav-links > a:hover {
                 background: #f1f5ff;
             }
-
-            .profile-dropdown {
-                width: 100%;
-            }
-
-            .profile-button {
-                width: 100%;
-                justify-content: space-between;
-            }
-
-            .dropdown-menu {
-                position: static;
-                width: 100%;
-                margin-top: 6px;
-                box-shadow: none;
-            }
         }
 
         @media (max-width: 480px) {
+
             .container {
                 width: calc(100% - 28px);
             }
@@ -403,7 +319,8 @@
 
 <body>
 
-<!-- ===== BRIGHTLINE WELCOME LOADER (HOMEPAGE ONLY) ===== -->
+<!-- ===== HOMEPAGE LOADER ===== -->
+
 {% if request.path == '/' %}
 
 <div id="brightline-loader"
@@ -431,8 +348,10 @@
 
 {% endif %}
 
-<!-- ===== HEADER ===== -->
+<!-- ===== PUBLIC HEADER ===== -->
+
 <header class="site-header">
+
     <div class="container navbar">
 
         <a class="brand" href="{{ url_for('home') }}">
@@ -451,63 +370,27 @@
         <nav class="nav-links" id="navLinks" aria-label="Main navigation">
 
             <a href="{{ url_for('home') }}">Home</a>
-            <a href="{{ url_for('home') }}#categories">Categories</a>
-            <a href="{{ url_for('home') }}#projects">Projects</a>
-            <a href="{{ url_for('home') }}#how-it-works">How It Works</a>
 
-            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('home') }}#categories">
+                Categories
+            </a>
 
-                <a href="{{ url_for('cart') }}">🛒 Cart</a>
+            <a href="{{ url_for('home') }}#projects">
+                Projects
+            </a>
 
-                <div class="profile-dropdown">
-
-                    <button type="button"
-                            class="profile-button"
-                            aria-label="Open profile menu">
-                        👤 {{ current_user.name }} ▾
-                    </button>
-
-                    <div class="dropdown-menu">
-
-                        <a href="{{ url_for('profile') }}">
-                            My Profile
-                        </a>
-
-                        <a href="{{ url_for('cart') }}">
-                            My Cart
-                        </a>
-
-                        <a href="{{ url_for('my_requests') }}">
-                            My Requests
-                        </a>
-
-                        <form action="{{ url_for('logout') }}" method="POST">
-
-                            <input type="hidden"
-                                   name="csrf_token"
-                                   value="{{ csrf_token() }}">
-
-                            <button type="submit">
-                                Logout
-                            </button>
-
-                        </form>
-
-                    </div>
-                </div>
-
-            {% else %}
-
-                <a href="{{ url_for('login') }}">Login</a>
-                <a href="{{ url_for('register') }}">Get Started</a>
-
-            {% endif %}
+            <a href="{{ url_for('home') }}#how-it-works">
+                How It Works
+            </a>
 
         </nav>
+
     </div>
+
 </header>
 
 <!-- ===== FLASH MESSAGES ===== -->
+
 {% with messages = get_flashed_messages(with_categories=true) %}
 
     {% if messages %}
@@ -518,9 +401,7 @@
 
                 <div class="flash-message flash-{{ category }}"
                      role="status">
-
                     {{ message }}
-
                 </div>
 
             {% endfor %}
@@ -532,11 +413,13 @@
 {% endwith %}
 
 <!-- ===== MAIN CONTENT ===== -->
+
 <main>
     {% block content %}{% endblock %}
 </main>
 
 <!-- ===== FOOTER ===== -->
+
 <footer class="site-footer">
 
     <div class="container">
@@ -549,93 +432,64 @@
 
 </footer>
 
-<!-- ===== EXISTING JAVASCRIPT ===== -->
+<!-- ===== JAVASCRIPT ===== -->
+
 <script src="{{ url_for('static', filename='script.js') }}"></script>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
 
-        const menuToggle = document.getElementById("menuToggle");
-        const navLinks = document.getElementById("navLinks");
+    const menuToggle = document.getElementById("menuToggle");
+    const navLinks = document.getElementById("navLinks");
 
-        if (menuToggle && navLinks) {
+    if (menuToggle && navLinks) {
 
-            menuToggle.addEventListener("click", function () {
+        menuToggle.addEventListener("click", function () {
 
-                const isOpen = navLinks.classList.toggle("active");
+            const isOpen = navLinks.classList.toggle("active");
 
-                menuToggle.setAttribute(
-                    "aria-expanded",
-                    String(isOpen)
-                );
-
-            });
-
-        }
-
-        const profileButton = document.querySelector(".profile-button");
-        const profileDropdown = document.querySelector(".profile-dropdown");
-
-        if (profileButton && profileDropdown) {
-
-            profileButton.addEventListener("click", function (event) {
-
-                event.stopPropagation();
-
-                profileDropdown.classList.toggle("open");
-
-            });
-
-            document.addEventListener("click", function (event) {
-
-                if (!profileDropdown.contains(event.target)) {
-
-                    profileDropdown.classList.remove("open");
-
-                }
-
-            });
-
-        }
-
-    });
-</script>
-
-<!-- ===== BRIGHTLINE LOADER JAVASCRIPT (HOMEPAGE ONLY) ===== -->
-{% if request.path == '/' %}
-
-<script>
-    (function () {
-
-        const loader = document.getElementById("brightline-loader");
-
-        function hideLoader() {
-
-            if (!loader || loader.classList.contains("loader-hidden")) {
-                return;
-            }
-
-            loader.classList.add("loader-hidden");
-
-            setTimeout(function () {
-
-                loader.remove();
-
-            }, 700);
-
-        }
-
-        // Hide loader after the complete page loads.
-        window.addEventListener("load", function () {
-
-            setTimeout(hideLoader, 900);
+            menuToggle.setAttribute(
+                "aria-expanded",
+                String(isOpen)
+            );
 
         });
 
-        // Safety fallback: never block the website indefinitely.
-        setTimeout(hideLoader, 6000);
+    }
 
-    })();
+});
+</script>
+
+<!-- ===== LOADER JAVASCRIPT ===== -->
+
+{% if request.path == '/' %}
+
+<script>
+(function () {
+
+    const loader = document.getElementById("brightline-loader");
+
+    function hideLoader() {
+
+        if (!loader || loader.classList.contains("loader-hidden")) {
+            return;
+        }
+
+        loader.classList.add("loader-hidden");
+
+        setTimeout(function () {
+            loader.remove();
+        }, 700);
+
+    }
+
+    window.addEventListener("load", function () {
+        setTimeout(hideLoader, 900);
+    });
+
+    setTimeout(hideLoader, 6000);
+
+})();
 </script>
 
 {% endif %}
