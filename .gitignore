@@ -1,3 +1,4 @@
+
 .env
 .venv/
 venv/
@@ -6,3 +7,5 @@ __pycache__/
 instance/
 uploads/
 *.log
+brightline_db.sql
+app_backup.py
